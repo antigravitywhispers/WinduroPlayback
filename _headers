@@ -3,7 +3,6 @@
 
 /generated/*.wtrb
   Content-Type: application/octet-stream
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
 
 /generated/*
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
