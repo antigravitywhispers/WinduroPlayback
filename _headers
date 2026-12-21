@@ -1,0 +1,21 @@
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/generated/*.wtrb
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/generated/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/by-date/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/app.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/styles.css
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/
+  Cache-Control: public, max-age=60, stale-while-revalidate=3600
