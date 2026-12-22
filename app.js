@@ -122,6 +122,7 @@ const RACER_CAM_STORAGE_KEY = "winduro:racerCam";
 const racerCamApi = typeof window !== "undefined" ? window.WinduroRacerCam ?? null : null;
 const racerCamDock =
   racerCamApi && ui.racerCamDock ? racerCamApi.createRacerCamDock(ui.racerCamDock) : null;
+const dockOrderController = racerCamApi ? racerCamApi.createDockOrderController() : null;
 const rankReactionTracker = racerCamApi ? racerCamApi.createRankReactionTracker() : null;
 const pinnedCamRacers = new Set();
 let racerCamEnabled = readRacerCamPreference();
@@ -162,9 +163,10 @@ function clearRacerCamExpiryTimer() {
   }
 }
 
-function resetRacerCamReactions() {
+function resetRacerCamReactions(resetOrder = true) {
   clearRacerCamExpiryTimer();
   rankReactionTracker?.reset();
+  if (resetOrder) dockOrderController?.reset();
 }
 
 function syncLeaderboardPinClasses() {
@@ -196,7 +198,7 @@ function toggleRacerCamPin(racerName) {
     pinnedCamRacers.add(racerName);
   }
   syncLeaderboardPinClasses();
-  updateRacerCams();
+  updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: true });
 }
 
 function setRacerCamEnabled(enabled, persist = true) {
@@ -212,7 +214,7 @@ function setRacerCamEnabled(enabled, persist = true) {
   }
   resetRacerCamReactions();
   syncLeaderboardPinClasses();
-  updateRacerCams();
+  updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: true });
 }
 
 if (ui.racerCamToggle) {
@@ -2333,8 +2335,12 @@ function computeLiveRanking() {
   return entries;
 }
 
-function updateRacerCams(precomputedEntries = null, nowMs = performance.now()) {
-  if (!racerCamDock || !racerCamApi || !rankReactionTracker) return;
+function updateRacerCams(
+  precomputedEntries = null,
+  nowMs = performance.now(),
+  { forceImmediateOrder = false, animateShift = true } = {},
+) {
+  if (!racerCamDock || !racerCamApi || !rankReactionTracker || !dockOrderController) return;
   if (!racerCamEnabled) {
     racerCamDock.clear();
     ui.mapArea?.classList.remove("has-racer-cam");
@@ -2366,13 +2372,22 @@ function updateRacerCams(precomputedEntries = null, nowMs = performance.now()) {
   }
 
   if (sourceItems.length === 0) {
+    dockOrderController.reset();
     racerCamDock.clear();
     ui.mapArea?.classList.remove("has-racer-cam");
     return;
   }
 
   const maxCards = getMaxRacerCamCards();
-  const selectedDock = racerCamApi.selectDockEntries(sourceItems, pinnedCamRacers, maxCards);
+  const desiredDock = racerCamApi.selectDockEntries(sourceItems, pinnedCamRacers, maxCards);
+  const allEntriesByName = new Map(sourceItems.map((item) => [item.name, item]));
+  const orderResult = dockOrderController.resolve({
+    desiredEntries: desiredDock,
+    allEntriesByName,
+    nowMs,
+    forceImmediate: forceImmediateOrder || !playing,
+  });
+  const selectedDock = orderResult.entries;
   const visibleNames = new Set(selectedDock.map((item) => item.name));
 
   // Compute live GPS speed only for the 3-4 visible dock critters (O(1) each).
@@ -2425,6 +2440,7 @@ function updateRacerCams(precomputedEntries = null, nowMs = performance.now()) {
     enabled: true,
     nowMs,
     forceTelemetry: !playing,
+    animateShift: animateShift && !forceImmediateOrder ? true : animateShift,
     dotBackgroundFn: participantDotBackground,
     dotBorderFn: participantDotBorderColor,
     onTogglePin: toggleRacerCamPin,
@@ -2592,7 +2608,12 @@ function updateMap(force = false) {
   if (!ui.leaderboardContent.hidden || racerCamEnabled) {
     const ranking = computeLiveRanking();
     updateLeaderboard(true, ranking);
-    if (racerCamEnabled) updateRacerCams(ranking);
+    if (racerCamEnabled) {
+      updateRacerCams(ranking, performance.now(), {
+        forceImmediateOrder: force && !playing,
+        animateShift: !force,
+      });
+    }
   } else {
     updateLeaderboard(true);
   }
@@ -2909,7 +2930,9 @@ if (ui.racerCamToggle) {
   });
 }
 window.addEventListener("resize", () => {
-  if (racerCamEnabled && tracks.length > 0) updateRacerCams();
+  if (racerCamEnabled && tracks.length > 0) {
+    updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: false });
+  }
 });
 ui.drawSyncLine.addEventListener("click", toggleSyncLineDrawing);
 ui.disciplineFilters.addEventListener("click", (event) => {

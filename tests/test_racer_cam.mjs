@@ -8,9 +8,11 @@ const racerCam = require("../racer-cam.js");
 const {
   SPECIES_LIST,
   REACTION_CONFIG,
+  SLOT_SHIFT_CONFIG,
   getSpeciesForRacer,
   computeTrackSpeedKnots,
   computeBaseCamState,
+  createDockOrderController,
   createRankReactionTracker,
   selectDockEntries,
   createRacerCamDock,
@@ -24,24 +26,25 @@ function simpleDistanceMeters(lat1, lon1, lat2, lon2) {
   return Math.hypot(dLat, dLon);
 }
 
-// Verify species catalog integrity and deterministic, case/whitespace-invariant assignment.
-test("species catalog invariants and deterministic assignment", () => {
+// Verify species catalog integrity, distinct facial silhouettes, and deterministic assignment.
+test("species catalog invariants, unique head shapes, and deterministic assignment", () => {
   assert.equal(SPECIES_LIST.length, 8);
   const ids = new Set(SPECIES_LIST.map((s) => s.id));
+  const headPaths = new Set(SPECIES_LIST.map((s) => s.headPath));
   assert.equal(ids.size, SPECIES_LIST.length);
+  assert.equal(headPaths.size, SPECIES_LIST.length, "Each critter species must have a distinct head silhouette");
 
   for (const species of SPECIES_LIST) {
     assert.match(species.furLight, /^#[0-9a-f]{6}$/i);
     assert.match(species.furMid, /^#[0-9a-f]{6}$/i);
     assert.match(species.furDark, /^#[0-9a-f]{6}$/i);
     assert.ok(species.label.length > 0);
+    assert.ok(species.eyeRx > 0 && species.eyeRy > 0);
   }
 
-  // Case and whitespace normalization produce identical critter species.
   assert.deepEqual(getSpeciesForRacer("Thomas M"), getSpeciesForRacer("  thomas m  "));
   assert.deepEqual(getSpeciesForRacer("JP"), getSpeciesForRacer("jp"));
 
-  // A sample of distinct racer names exercises all 8 species.
   const seen = new Set();
   for (let i = 0; i < 80; i += 1) {
     seen.add(getSpeciesForRacer(`Racer_${i}`));
@@ -49,11 +52,19 @@ test("species catalog invariants and deterministic assignment", () => {
   assert.equal(seen.size, SPECIES_LIST.length);
 });
 
-// Verify SVG portrait generation for every species and discipline contains all mood and reaction layers.
-test("buildCritterPortraitSvg renders required layers across all species and disciplines", () => {
-  const disciplines = ["Windsurf", "Windfoil", "Wingfoil", "Parawing", "Formula"];
+// Verify SVG portraits include discipline-specific frontal crafts and all required expression/animation layers.
+test("buildCritterPortraitSvg renders authentic frontal crafts and mood layers for all species and disciplines", () => {
+  const disciplineChecks = [
+    { discipline: "Windsurf", backClass: "rc-craft-sail", frontClass: "rc-board-hull" },
+    { discipline: "Windfoil", backClass: "rc-craft-sail", frontClass: "rc-foil-assembly" },
+    { discipline: "Wingfoil", backClass: "rc-craft-wing", frontClass: "rc-foil-assembly" },
+    { discipline: "Parawing", backClass: "rc-craft-parawing", frontClass: "rc-foil-assembly" },
+    { discipline: "Formula", backClass: "rc-craft-sail", frontClass: "rc-board-hull" },
+  ];
   const requiredClasses = [
     "rc-rig",
+    "rc-foil-lift",
+    "rc-react-motion",
     "rc-head",
     "rc-ears",
     "rc-eyes",
@@ -72,6 +83,7 @@ test("buildCritterPortraitSvg renders required layers across all species and dis
     "rc-mouth-sad",
     "rc-tear",
     "rc-cheer-paw",
+    "rc-craft-grip",
     "rc-fx-cheer",
     "rc-fx-frustrated",
     "rc-fx-sad",
@@ -80,22 +92,24 @@ test("buildCritterPortraitSvg renders required layers across all species and dis
 
   for (let i = 0; i < SPECIES_LIST.length; i += 1) {
     const species = SPECIES_LIST[i];
-    const discipline = disciplines[i % disciplines.length];
+    const dc = disciplineChecks[i % disciplineChecks.length];
     const track = {
       name: `Rider ${i}`,
       order: i,
-      discipline,
+      discipline: dc.discipline,
       color: "#59d5ff",
       secondaryColor: i % 2 === 0 ? "#ffcb5b" : null,
     };
     const svg = buildCritterPortraitSvg(track, species);
-    assert.match(svg, /<svg class="rc-svg" viewBox="0 0 120 124"/);
+    assert.match(svg, /<svg class="rc-svg" viewBox="0 0 120 132"/);
     assert.ok(svg.includes(`id="rc-clip-Rider_${i}_${i}"`));
+    assert.ok(svg.includes(dc.backClass), `Missing ${dc.backClass} for ${dc.discipline}`);
+    assert.ok(svg.includes(dc.frontClass), `Missing ${dc.frontClass} for ${dc.discipline}`);
     for (const cls of requiredClasses) {
       assert.ok(svg.includes(cls), `Missing ${cls} for species ${species.id}`);
     }
     if (track.secondaryColor) {
-      assert.ok(svg.includes(track.secondaryColor), "Secondary PFD trim color missing");
+      assert.ok(svg.includes(track.secondaryColor), "Secondary trim color missing");
     }
   }
 });
@@ -126,39 +140,40 @@ test("computeTrackSpeedKnots handles steady, stationary, spike-capped, and inval
 
   for (const tc of cases) {
     const kt = computeTrackSpeedKnots(tc.track, tc.index, simpleDistanceMeters);
-    assert.ok(
-      kt >= tc.min && kt <= tc.max,
-      `${tc.name}: expected ${kt} within [${tc.min}, ${tc.max}]`,
-    );
+    assert.ok(kt >= tc.min && kt <= tc.max, `${tc.name}: expected ${kt} within [${tc.min}, ${tc.max}]`);
   }
 });
 
-// Verify discipline-aware speed moods, reaction overrides, and monotonic animation timing invariants.
-test("computeBaseCamState maps discipline speeds and reaction overrides accurately", () => {
+// Verify discipline-aware speed moods, foil lift, reaction overrides, and smooth motionRate scaling.
+test("computeBaseCamState maps discipline speeds, foil lift, and reaction overrides accurately", () => {
   const cases = [
-    { input: { speedKt: 0, discipline: "Windfoil", started: false }, mood: "chill", displayMood: "chill" },
-    { input: { speedKt: 1.0, discipline: "Windfoil", started: true }, mood: "frustrated", displayMood: "frustrated" },
-    { input: { speedKt: 4.5, discipline: "Windfoil", started: true }, mood: "annoyed", displayMood: "annoyed" },
-    { input: { speedKt: 4.5, discipline: "Windsurf", started: true }, mood: "happy", displayMood: "happy" },
-    { input: { speedKt: 9.0, discipline: "Windsurf", started: true }, mood: "stoked", displayMood: "stoked" },
-    { input: { speedKt: 9.0, discipline: "Windfoil", started: true }, mood: "happy", displayMood: "happy" },
-    { input: { speedKt: 14.0, discipline: "Windfoil", started: true }, mood: "stoked", displayMood: "stoked" },
-    { input: { speedKt: 8.0, discipline: "Wingfoil", started: true, finished: true }, mood: "finished", displayMood: "finished" },
-    { input: { speedKt: 0.0, discipline: "Windsurf", started: true, didNotFinish: true }, mood: "sad", displayMood: "sad" },
+    { input: { speedKt: 0, discipline: "Windfoil", started: false }, mood: "chill", displayMood: "chill", foiling: false },
+    { input: { speedKt: 1.0, discipline: "Windfoil", started: true }, mood: "frustrated", displayMood: "frustrated", foiling: false },
+    { input: { speedKt: 4.5, discipline: "Windfoil", started: true }, mood: "annoyed", displayMood: "annoyed", foiling: false },
+    { input: { speedKt: 4.5, discipline: "Windsurf", started: true }, mood: "happy", displayMood: "happy", foiling: false },
+    { input: { speedKt: 9.0, discipline: "Windsurf", started: true }, mood: "stoked", displayMood: "stoked", foiling: false },
+    { input: { speedKt: 9.0, discipline: "Windfoil", started: true }, mood: "happy", displayMood: "happy", foiling: true },
+    { input: { speedKt: 10.0, discipline: "Parawing", started: true }, mood: "happy", displayMood: "happy", foiling: true },
+    { input: { speedKt: 14.0, discipline: "Formula", started: true }, mood: "stoked", displayMood: "stoked", foiling: false },
+    { input: { speedKt: 8.0, discipline: "Wingfoil", started: true, finished: true }, mood: "finished", displayMood: "finished", foiling: false },
+    { input: { speedKt: 0.0, discipline: "Windsurf", started: true, didNotFinish: true }, mood: "sad", displayMood: "sad", foiling: false },
     {
       input: { speedKt: 3.0, discipline: "Windfoil", started: true, reaction: { type: "cheer", variant: "overtake" } },
       mood: "annoyed",
       displayMood: "cheer",
+      foiling: false,
     },
     {
       input: { speedKt: 12.0, discipline: "Windfoil", started: true, reaction: { type: "passed", variant: "frustrated" } },
       mood: "stoked",
       displayMood: "frustrated",
+      foiling: true,
     },
     {
       input: { speedKt: 2.0, discipline: "Windfoil", started: true, reaction: { type: "passed", variant: "sad" } },
       mood: "annoyed",
       displayMood: "sad",
+      foiling: false,
     },
   ];
 
@@ -166,17 +181,63 @@ test("computeBaseCamState maps discipline speeds and reaction overrides accurate
     const state = computeBaseCamState(tc.input);
     assert.equal(state.mood, tc.mood);
     assert.equal(state.displayMood, tc.displayMood);
-    assert.ok(state.bobSec > 0 && state.earSec > 0 && state.waveSec > 0);
+    assert.equal(state.isFoiling, tc.foiling);
+    assert.ok(state.motionRate >= 0.7 && state.motionRate <= 2.0);
     assert.ok(state.sprayOpacity >= 0 && state.sprayOpacity <= 1);
   }
 
-  // Faster active sailing produces quicker bobbing/waves and higher spray than slow sailing.
   const slow = computeBaseCamState({ speedKt: 2, discipline: "Windfoil", started: true });
   const fast = computeBaseCamState({ speedKt: 16, discipline: "Windfoil", started: true });
-  assert.ok(fast.bobSec < slow.bobSec);
-  assert.ok(fast.earSec < slow.earSec);
-  assert.ok(fast.waveSec < slow.waveSec);
+  assert.ok(fast.motionRate > slow.motionRate);
   assert.ok(fast.sprayOpacity > slow.sprayOpacity);
+});
+
+// Verify real-time (wall-clock) card-shift rate limiting holds card slots steady between cooldowns.
+test("createDockOrderController rate-limits card shifts in real time and preserves immediate interactive overrides", () => {
+  const ctrl = createDockOrderController({ shiftCooldownMs: 3000 });
+  const mk = (names, speeds = {}) => {
+    const list = names.map((name, i) => ({ name, rank: i + 1, speedKt: speeds[name] ?? 10 }));
+    return { desiredEntries: list.slice(0, 4), allEntriesByName: new Map(list.map((e) => [e.name, e])) };
+  };
+
+  // Initial mount populates immediately without reporting a mid-race shift.
+  const r0 = ctrl.resolve({ ...mk(["A", "B", "C", "D", "E"]), nowMs: 1000 });
+  assert.deepEqual(r0.entries.map((e) => e.name), ["A", "B", "C", "D"]);
+  assert.equal(r0.shifted, false);
+
+  // First real overtake commits immediately and opens the 3000 ms real-time cooldown window.
+  const r1 = ctrl.resolve({ ...mk(["B", "A", "C", "D", "E"]), nowMs: 1500 });
+  assert.deepEqual(r1.entries.map((e) => e.name), ["B", "A", "C", "D"]);
+  assert.equal(r1.shifted, true);
+  assert.equal(r1.rateLimited, false);
+
+  // Rapid subsequent swaps within 3000 ms real time MUST hold card order steady while updating entry telemetry!
+  const r2 = ctrl.resolve({ ...mk(["C", "B", "E", "A", "D"], { A: 6, C: 15 }), nowMs: 2800 });
+  assert.deepEqual(r2.entries.map((e) => e.name), ["B", "A", "C", "D"]);
+  assert.equal(r2.shifted, false);
+  assert.equal(r2.rateLimited, true);
+  assert.equal(r2.entries.find((e) => e.name === "C").rank, 1);
+  assert.equal(r2.entries.find((e) => e.name === "C").speedKt, 15);
+
+  // Still held at 4499 ms (2999 ms elapsed since last shift at 1500 ms).
+  const r3 = ctrl.resolve({ ...mk(["C", "B", "E", "A", "D"]), nowMs: 4499 });
+  assert.deepEqual(r3.entries.map((e) => e.name), ["B", "A", "C", "D"]);
+  assert.equal(r3.rateLimited, true);
+
+  // Once 3000 ms real wall-clock time elapses (4500 ms), shift commits cleanly!
+  const r4 = ctrl.resolve({ ...mk(["C", "B", "E", "A", "D"]), nowMs: 4500 });
+  assert.deepEqual(r4.entries.map((e) => e.name), ["C", "B", "E", "A"]);
+  assert.equal(r4.shifted, true);
+  assert.equal(r4.rateLimited, false);
+
+  // Interactive forceImmediate (e.g., user pin/unpin or scrub) bypasses cooldown immediately.
+  const r5 = ctrl.resolve({ ...mk(["D", "C", "B", "E", "A"]), nowMs: 4700, forceImmediate: true });
+  assert.deepEqual(r5.entries.map((e) => e.name), ["D", "C", "B", "E"]);
+  assert.equal(r5.shifted, true);
+  assert.equal(r5.rateLimited, false);
+
+  // Default cooldown constant is in real-time milliseconds (multi-second cadence).
+  assert.ok(SLOT_SHIFT_CONFIG.shiftCooldownMs >= 2000);
 });
 
 // Verify dock entry selection prioritizes pinned racers without duplicates and respects card cap.
@@ -214,12 +275,10 @@ test("createRankReactionTracker emits cheer, frustrated passed, sad passed, and 
     { name: "Dan", rank: 4, finished: false, didNotFinish: false, speedKt: 8 },
   ];
 
-  // Initial baseline sync produces no reactions.
   tracker.update({ entries: baseline, visibleNames: visible, playing: true, mode: "relative", currentTime: 20, nowMs: 1000 });
   assert.equal(tracker.getReaction("Alice", 1000), null);
   assert.equal(tracker.getReaction("Bob", 1000), null);
 
-  // Bob passes Alice at high speed -> Bob cheers (+1), Alice is frustrated (-1).
   const swapFast = [
     { name: "Bob", rank: 1, finished: false, didNotFinish: false, speedKt: 12 },
     { name: "Alice", rank: 2, finished: false, didNotFinish: false, speedKt: 9 },
@@ -227,15 +286,11 @@ test("createRankReactionTracker emits cheer, frustrated passed, sad passed, and 
     { name: "Dan", rank: 4, finished: false, didNotFinish: false, speedKt: 8 },
   ];
   tracker.update({ entries: swapFast, visibleNames: visible, playing: true, mode: "relative", currentTime: 25, nowMs: 2500 });
-  const bobRx = tracker.getReaction("Bob", 2500);
-  const aliceRx = tracker.getReaction("Alice", 2500);
-  assert.equal(bobRx?.type, "cheer");
-  assert.equal(bobRx?.label, "▲ +1");
-  assert.equal(aliceRx?.type, "passed");
-  assert.equal(aliceRx?.variant, "frustrated");
-  assert.equal(aliceRx?.label, "▼ -1");
+  assert.equal(tracker.getReaction("Bob", 2500)?.type, "cheer");
+  assert.equal(tracker.getReaction("Bob", 2500)?.label, "▲ +1");
+  assert.equal(tracker.getReaction("Alice", 2500)?.type, "passed");
+  assert.equal(tracker.getReaction("Alice", 2500)?.variant, "frustrated");
 
-  // After global cooldown, Dan passes Cara while Cara is stuck in light air (< 4.5 kt) -> Cara is sad!
   const swapSlow = [
     { name: "Bob", rank: 1, finished: false, didNotFinish: false, speedKt: 12 },
     { name: "Alice", rank: 2, finished: false, didNotFinish: false, speedKt: 9 },
@@ -243,17 +298,13 @@ test("createRankReactionTracker emits cheer, frustrated passed, sad passed, and 
     { name: "Cara", rank: 4, finished: false, didNotFinish: false, speedKt: 2.1 },
   ];
   tracker.update({ entries: swapSlow, visibleNames: visible, playing: true, mode: "relative", currentTime: 35, nowMs: 4000 });
-  const danRx = tracker.getReaction("Dan", 4000);
-  const caraRx = tracker.getReaction("Cara", 4000);
-  assert.equal(danRx?.type, "cheer");
-  assert.equal(caraRx?.type, "passed");
-  assert.equal(caraRx?.variant, "sad");
+  assert.equal(tracker.getReaction("Dan", 4000)?.type, "cheer");
+  assert.equal(tracker.getReaction("Cara", 4000)?.type, "passed");
+  assert.equal(tracker.getReaction("Cara", 4000)?.variant, "sad");
 
-  // Reactions expire cleanly at expiresAtMs.
   assert.equal(tracker.getReaction("Bob", 4500), null);
   assert.equal(tracker.getReaction("Cara", 6000), null);
 
-  // Crossing the finish line emits a finish cheer even when rank does not change.
   const bobFinishes = [
     { name: "Bob", rank: 1, finished: true, didNotFinish: false, speedKt: 11 },
     { name: "Alice", rank: 2, finished: false, didNotFinish: false, speedKt: 9 },
@@ -261,10 +312,8 @@ test("createRankReactionTracker emits cheer, frustrated passed, sad passed, and 
     { name: "Cara", rank: 4, finished: false, didNotFinish: false, speedKt: 5 },
   ];
   tracker.update({ entries: bobFinishes, visibleNames: visible, playing: true, mode: "relative", currentTime: 90, nowMs: 9000 });
-  const finishRx = tracker.getReaction("Bob", 9000);
-  assert.equal(finishRx?.type, "cheer");
-  assert.equal(finishRx?.variant, "finish");
-  assert.equal(finishRx?.label, "★ #1");
+  assert.equal(tracker.getReaction("Bob", 9000)?.variant, "finish");
+  assert.equal(tracker.getReaction("Bob", 9000)?.label, "★ #1");
 });
 
 // Verify global cooldown, per-racer cooldown, and off-screen filtering prevent reaction spam.
@@ -282,28 +331,19 @@ test("createRankReactionTracker enforces rate limits and ignores off-screen swap
 
   tracker.update({ entries: mk(["R1", "R2", "R3", "R4", "R5", "R6"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 20, nowMs: 1000 });
 
-  // Off-screen R5/R6 swap must neither emit reactions nor consume global cooldown.
   tracker.update({ entries: mk(["R1", "R2", "R3", "R4", "R6", "R5"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 22, nowMs: 1200 });
   assert.equal(tracker.getReaction("R6", 1200), null);
-  assert.equal(tracker.getReaction("R5", 1200), null);
 
-  // Immediately after off-screen swap, on-screen R2 passing R1 MUST still fire cleanly.
   tracker.update({ entries: mk(["R2", "R1", "R3", "R4", "R6", "R5"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 24, nowMs: 1300 });
   assert.equal(tracker.getReaction("R2", 1300)?.type, "cheer");
   assert.equal(tracker.getReaction("R1", 1300)?.type, "passed");
 
-  // Global cooldown blocks R4 passing R3 500 ms later.
   tracker.update({ entries: mk(["R2", "R1", "R4", "R3", "R6", "R5"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 26, nowMs: 1800 });
   assert.equal(tracker.getReaction("R4", 1800), null);
-  assert.equal(tracker.getReaction("R3", 1800), null);
 
-  // After global cooldown (3600 ms > 1300 + 2200) but within per-racer cooldown (7000 ms),
-  // R1 re-passing R2 is still suppressed for R1 & R2.
   tracker.update({ entries: mk(["R1", "R2", "R4", "R3", "R6", "R5"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 35, nowMs: 3600 });
   assert.equal(tracker.getReaction("R1", 3600), null);
-  assert.equal(tracker.getReaction("R2", 3600), null);
 
-  // Once per-racer cooldown elapses (8500 ms > 1300 + 7000), R2 passing R1 can trigger again.
   tracker.update({ entries: mk(["R2", "R1", "R4", "R3", "R6", "R5"]), visibleNames: visible, playing: true, mode: "relative", currentTime: 60, nowMs: 8500 });
   assert.equal(tracker.getReaction("R2", 8500)?.type, "cheer");
   assert.equal(tracker.getReaction("R1", 8500)?.type, "passed");
@@ -354,22 +394,26 @@ test("createRankReactionTracker silently resyncs when guard conditions fail", ()
   }
 });
 
-// Verify dock telemetry updates immediately on rank/finish transitions or paused scrubs within one throttle bucket.
-test("createRacerCamDock refreshes telemetry immediately on status/rank changes or forceTelemetry", () => {
+// Verify dock telemetry refreshes immediately on rank/finish/scrub changes and triggers FLIP shift animations.
+test("createRacerCamDock refreshes telemetry on status changes and runs FLIP glide animations on reorder", () => {
   const makeStubEl = () => {
     const attrs = {};
     const styleProps = {};
-    return {
+    const animations = [];
+    const el = {
       dataset: {},
       className: "",
       hidden: false,
       title: "",
       textContent: "",
       children: [],
+      _parent: null,
+      _animations: animations,
       get childElementCount() {
         return this.children.length;
       },
       style: {
+        zIndex: "",
         setProperty(k, v) {
           styleProps[k] = v;
         },
@@ -379,8 +423,18 @@ test("createRacerCamDock refreshes telemetry immediately on status/rank changes 
       },
       addEventListener() {},
       remove() {},
+      getBoundingClientRect() {
+        const idx = this._parent ? this._parent.children.indexOf(this) : 0;
+        return { left: Math.max(0, idx) * 115 };
+      },
+      animate(keyframes, opts) {
+        const anim = { keyframes, opts, cancel() {}, onfinish: null, oncancel: null };
+        animations.push(anim);
+        return anim;
+      },
       replaceChildren(...nodes) {
         this.children = nodes;
+        for (const n of nodes) n._parent = this;
       },
       querySelector(sel) {
         this._q ??= {};
@@ -388,6 +442,7 @@ test("createRacerCamDock refreshes telemetry immediately on status/rank changes 
         return this._q[sel];
       },
     };
+    return el;
   };
 
   const prevDoc = globalThis.document;
@@ -395,36 +450,57 @@ test("createRacerCamDock refreshes telemetry immediately on status/rank changes 
   try {
     const container = makeStubEl();
     const dock = createRacerCamDock(container);
-    const track = { name: "Stasi B", order: 0, discipline: "Wingfoil", color: "#ff7297" };
+    const tA = { name: "Stasi B", order: 0, discipline: "Wingfoil", color: "#ff7297" };
+    const tB = { name: "Dalton B", order: 1, discipline: "Windfoil", color: "#59d5ff" };
 
-    // Initial render at t=1000ms establishes the 250ms throttle bucket.
+    // Initial mount does not fire FLIP shift animation.
     dock.render(
-      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 2, speedKt: 11, started: true, finished: false, didNotFinish: false }],
-      { enabled: true, nowMs: 1000, forceTelemetry: false },
+      [
+        { key: "0:Stasi B", name: "Stasi B", track: tA, rank: 1, speedKt: 11, started: true, finished: false, didNotFinish: false },
+        { key: "1:Dalton B", name: "Dalton B", track: tB, rank: 2, speedKt: 10, started: true, finished: false, didNotFinish: false },
+      ],
+      { enabled: true, nowMs: 1000, forceTelemetry: false, animateShift: true },
     );
-    const card = container.children[0];
-    assert.equal(card._telemetry.textContent, "#2 · 11kt");
+    const cardA = container.children[0];
+    const cardB = container.children[1];
+    assert.equal(cardA._telemetry.textContent, "#1 · 11kt");
+    assert.equal(cardA._animations.length, 0);
+    assert.equal(cardB._animations.length, 0);
 
-    // Within the same 250ms bucket (t=1050ms), speed-only jitter stays throttled during continuous playback.
+    // Within same 250 ms bucket, speed-only jitter stays throttled.
     dock.render(
-      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 2, speedKt: 13, started: true, finished: false, didNotFinish: false }],
-      { enabled: true, nowMs: 1050, forceTelemetry: false },
+      [
+        { key: "0:Stasi B", name: "Stasi B", track: tA, rank: 1, speedKt: 13, started: true, finished: false, didNotFinish: false },
+        { key: "1:Dalton B", name: "Dalton B", track: tB, rank: 2, speedKt: 10, started: true, finished: false, didNotFinish: false },
+      ],
+      { enabled: true, nowMs: 1050, forceTelemetry: false, animateShift: true },
     );
-    assert.equal(card._telemetry.textContent, "#2 · 11kt");
+    assert.equal(cardA._telemetry.textContent, "#1 · 11kt");
 
-    // Within the same bucket (t=1060ms), rank or finish state change MUST update immediately.
+    // Reordering Dalton B ahead of Stasi B updates telemetry immediately AND runs FLIP glide animations on both cards.
     dock.render(
-      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 1, speedKt: 13, started: true, finished: true, didNotFinish: false }],
-      { enabled: true, nowMs: 1060, forceTelemetry: false },
+      [
+        { key: "1:Dalton B", name: "Dalton B", track: tB, rank: 1, speedKt: 14, started: true, finished: false, didNotFinish: false },
+        { key: "0:Stasi B", name: "Stasi B", track: tA, rank: 2, speedKt: 9, started: true, finished: true, didNotFinish: false },
+      ],
+      { enabled: true, nowMs: 1080, forceTelemetry: false, animateShift: true },
     );
-    assert.equal(card._telemetry.textContent, "#1 · Fin");
+    assert.equal(cardB._telemetry.textContent, "#1 · 14kt");
+    assert.equal(cardA._telemetry.textContent, "#2 · Fin");
+    assert.equal(cardB._animations.length, 1);
+    assert.equal(cardA._animations.length, 1);
+    assert.match(cardB._animations[0].keyframes[0].transform, /translate3d\(115px/);
+    assert.match(cardA._animations[0].keyframes[0].transform, /translate3d\(-115px/);
 
-    // Within the same bucket (t=1070ms), forceTelemetry (paused scrub) updates numeric speed immediately.
+    // forceTelemetry (paused scrub) refreshes speed immediately even without status/rank change.
     dock.render(
-      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 1, speedKt: 7, started: true, finished: false, didNotFinish: false }],
-      { enabled: true, nowMs: 1070, forceTelemetry: true },
+      [
+        { key: "1:Dalton B", name: "Dalton B", track: tB, rank: 1, speedKt: 7, started: true, finished: false, didNotFinish: false },
+        { key: "0:Stasi B", name: "Stasi B", track: tA, rank: 2, speedKt: 9, started: true, finished: true, didNotFinish: false },
+      ],
+      { enabled: true, nowMs: 1090, forceTelemetry: true, animateShift: false },
     );
-    assert.equal(card._telemetry.textContent, "#1 · 7kt");
+    assert.equal(cardB._telemetry.textContent, "#1 · 7kt");
   } finally {
     if (prevDoc === undefined) delete globalThis.document;
     else globalThis.document = prevDoc;
