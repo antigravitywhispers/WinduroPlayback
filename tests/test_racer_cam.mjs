@@ -83,6 +83,7 @@ test("buildCritterPortraitSvg renders authentic frontal crafts and mood layers f
     "rc-mouth-sad",
     "rc-tear",
     "rc-cheer-paw",
+    "rc-body-side",
     "rc-craft-grip",
     "rc-fx-cheer",
     "rc-fx-frustrated",
@@ -101,7 +102,7 @@ test("buildCritterPortraitSvg renders authentic frontal crafts and mood layers f
       secondaryColor: i % 2 === 0 ? "#ffcb5b" : null,
     };
     const svg = buildCritterPortraitSvg(track, species);
-    assert.match(svg, /<svg class="rc-svg" viewBox="0 0 120 132"/);
+    assert.match(svg, /<svg class="rc-svg" viewBox="0 0 132 120"/);
     assert.ok(svg.includes(`id="rc-clip-Rider_${i}_${i}"`));
     assert.ok(svg.includes(dc.backClass), `Missing ${dc.backClass} for ${dc.discipline}`);
     assert.ok(svg.includes(dc.frontClass), `Missing ${dc.frontClass} for ${dc.discipline}`);

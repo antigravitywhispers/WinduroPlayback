@@ -671,11 +671,11 @@ button:disabled {
 }
 
 .map-area.has-racer-cam .leaderboard {
-  max-height: min(56vh, calc(100% - 210px));
+  max-height: min(56vh, calc(100% - 200px));
 }
 
 .map-area.has-racer-cam .status {
-  max-width: min(440px, calc(100% - 486px));
+  max-width: min(400px, calc(100% - 536px));
 }
 
 .map-area.has-racer-cam .leaderboard-row {
@@ -713,7 +713,7 @@ button:disabled {
 }
 
 .racer-cam-card {
-  width: 108px;
+  width: 120px;
   padding: 3px 3px 4px;
   border-radius: 10px;
   border: 1px solid rgb(154 184 200 / 38%);
@@ -761,7 +761,7 @@ button:disabled {
 .racer-cam-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 120 / 132;
+  aspect-ratio: 132 / 120;
   border-radius: 7px;
   overflow: hidden;
   border: 1px solid rgb(0 0 0 / 45%);
@@ -792,8 +792,7 @@ button:disabled {
 .rc-reaction-pill {
   position: absolute;
   bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 5px;
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 0.58rem;
@@ -1055,7 +1054,7 @@ button:disabled {
 /* Smooth continuous swell glide on .rc-rig (fixed period, scaled via playbackRate) */
 .racer-cam-card .rc-rig {
   transform-box: view-box;
-  transform-origin: 60px 124px;
+  transform-origin: 72px 104px;
   animation: rc-bob 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
@@ -1075,7 +1074,7 @@ button:disabled {
 .racer-cam-card[data-discipline="Windfoil"][data-foiling="false"] .rc-foil-lift,
 .racer-cam-card[data-discipline="Wingfoil"][data-foiling="false"] .rc-foil-lift,
 .racer-cam-card[data-discipline="Parawing"][data-foiling="false"] .rc-foil-lift {
-  transform: translateY(5px);
+  transform: translateY(7px);
 }
 
 .racer-cam-card .rc-foil-shadow {
@@ -1083,13 +1082,13 @@ button:disabled {
 }
 
 .racer-cam-card[data-foiling="false"] .rc-foil-shadow {
-  opacity: 0.18;
+  opacity: 0.16;
 }
 
 /* Decoupled reaction motion layer (never snaps the underlying swell glide) */
 .racer-cam-card .rc-react-motion {
   transform-box: view-box;
-  transform-origin: 60px 110px;
+  transform-origin: 42px 86px;
 }
 
 .racer-cam-card[data-reaction="cheer"] .rc-react-motion {
@@ -1100,7 +1099,7 @@ button:disabled {
   animation: rc-sad-slump 2.4s ease-in-out infinite;
 }
 
-/* Smooth right-paw transition from craft grip to celebratory wave during cheer */
+/* Smooth paw transition from craft grip to celebratory wave during cheer */
 .racer-cam-card .rc-right-grip-paw,
 .racer-cam-card .rc-right-grip-arm {
   transition: opacity 220ms ease;
@@ -1114,7 +1113,6 @@ button:disabled {
 .racer-cam-card .rc-cheer-paw {
   opacity: 0;
   transform-box: view-box;
-  transform-origin: 86px 96px;
   transition: opacity 240ms ease;
 }
 
@@ -1144,7 +1142,7 @@ button:disabled {
 /* Smooth horizon sway, seamless 40 px wave scroll, and softly faded spray */
 .racer-cam-card .rc-horizon {
   transform-box: view-box;
-  transform-origin: 60px 84px;
+  transform-origin: 66px 80px;
   animation: rc-horizon-roll 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
@@ -1251,11 +1249,11 @@ button:disabled {
 @keyframes rc-pill-pop {
   0% {
     opacity: 0;
-    transform: translateX(-50%) scale(0.75);
+    transform: scale(0.75);
   }
   100% {
     opacity: 1;
-    transform: translateX(-50%) scale(1);
+    transform: scale(1);
   }
 }
 
@@ -1493,11 +1491,11 @@ button:disabled {
   }
 
   .map-area.has-racer-cam .leaderboard {
-    max-height: calc(100% - 164px);
+    max-height: calc(100% - 156px);
   }
 
   .map-area.has-racer-cam .status {
-    bottom: 148px;
+    bottom: 140px;
     max-width: calc(100% - 28px);
   }
 
@@ -1508,7 +1506,7 @@ button:disabled {
   }
 
   .racer-cam-card {
-    width: 82px;
+    width: 90px;
     padding: 2px 2px 3px;
     border-radius: 8px;
   }

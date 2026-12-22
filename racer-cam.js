@@ -1,14 +1,14 @@
 /**
  * Winduro Racer Cam: Kerbal Space Program-inspired cockpit portrait dock with
  * cozy, gender-neutral, Animal-Crossing-esque Pacific Northwest (PNW) critters
- * riding frontal oncoming views of their exact Winduro craft.
+ * in dynamic side-on sailing views of their exact Winduro craft.
  *
  * Features:
  * - 8 PNW critter species with distinct head silhouettes, ears, cheek shapes, and markings.
- * - Authentic frontal "coming toward the camera" craft depictions for all 5 Winduro
- *   disciplines (Windsurf, Windfoil, Wingfoil, Parawing, Formula), including foil lift.
+ * - Authentic side-on sailing views for all 5 Winduro disciplines (Windsurf, Windfoil,
+ *   Wingfoil, Parawing, Formula), including dynamic hydrofoil lift above the water.
  * - Phase-safe smooth animations (fixed CSS keyframe periods + playbackRate scaling,
- *   seamless 40 px wave loop, decoupled reaction motion layers).
+ *   seamless 40 px wave loop rushing past the craft, decoupled reaction motion layers).
  * - Real-time (wall-clock) rate-limited card position shifting with smooth FLIP glide.
  * - Rate-limited rank-change reactions: cheer (+N / finish) and passed (frustrated / sad).
  */
@@ -46,7 +46,6 @@
       nose: "#2a1b14",
       cheek: "#f28b82",
       isBird: false,
-      // Plump wide horizontal oval with chubby lower cheeks
       headPath: "M 33 57 C 32 39 43 32 60 32 C 77 32 88 39 87 57 C 87 72 76 80 60 80 C 44 80 33 72 33 57 Z",
       eyeRx: 4.2,
       eyeRy: 4.7,
@@ -65,7 +64,6 @@
       nose: "#241916",
       cheek: "#ff8c7a",
       isBird: false,
-      // Sculpted diamond silhouette with fluffy pointed cheek ruffs tapering to a nimble chin
       headPath: "M 39 46 C 41 34 50 30 60 30 C 70 30 79 34 81 46 L 88 57 Q 85 65 78 68 Q 70 79 60 81 Q 50 79 42 68 Q 35 65 32 57 Z",
       eyeRx: 4.4,
       eyeRy: 4.6,
@@ -84,7 +82,6 @@
       nose: "#202c34",
       cheek: "#f2969c",
       isBird: false,
-      // Smooth streamlined egg/teardrop aquatic dome
       headPath: "M 37 58 C 37 38 46 28 60 28 C 74 28 83 38 83 58 C 83 73 74 81 60 81 C 46 81 37 73 37 58 Z",
       eyeRx: 5.0,
       eyeRy: 5.4,
@@ -103,7 +100,6 @@
       nose: "#261a14",
       cheek: "#ee8880",
       isBird: false,
-      // Broad cozy squircle head with sturdy wide jaw
       headPath: "M 35 55 C 35 37 42 30 60 30 C 78 30 85 37 85 55 C 86 72 79 80 60 80 C 41 80 34 72 35 55 Z",
       eyeRx: 4.1,
       eyeRy: 4.6,
@@ -122,7 +118,6 @@
       nose: "#24221f",
       cheek: "#f09088",
       isBird: false,
-      // Wide rounded silhouette with soft outward cheek-fur tufts
       headPath: "M 37 49 C 38 35 47 30 60 30 C 73 30 82 35 83 49 Q 88 57 84 65 Q 78 79 60 80 Q 42 79 36 65 Q 32 57 37 49 Z",
       eyeRx: 4.4,
       eyeRy: 4.9,
@@ -141,7 +136,6 @@
       nose: "#291e17",
       cheek: "#f58e82",
       isBird: false,
-      // Iconic plush hexagonal "shiba cheek floof" tapering cleanly at crown and chin
       headPath: "M 39 46 C 41 34 49 30 60 30 C 71 30 79 34 81 46 C 87 54 88 64 81 71 C 75 78 68 80 60 80 C 52 80 45 78 39 71 C 32 64 33 54 39 46 Z",
       eyeRx: 4.1,
       eyeRy: 4.5,
@@ -160,7 +154,6 @@
       nose: "#c97a72",
       cheek: "#f49797",
       isBird: false,
-      // Delicate tall pear/oval with narrower crown and cozy rounded lower cheeks
       headPath: "M 40 50 C 41 35 48 30 60 30 C 72 30 79 35 80 50 C 83 64 76 80 60 80 C 44 80 37 64 40 50 Z",
       eyeRx: 4.2,
       eyeRy: 5.0,
@@ -179,7 +172,6 @@
       nose: "#e8aa3a",
       cheek: "#f29489",
       isBird: true,
-      // Wide heart/apple-shaped feathered head with subtle crown dip and soft scalloped cheeks
       headPath: "M 35 54 C 35 37 45 30 55 32 Q 60 34 65 32 C 75 30 85 37 85 54 C 85 70 74 79 60 80 C 46 79 35 70 35 54 Z",
       eyeRx: 5.2,
       eyeRy: 5.4,
@@ -289,7 +281,6 @@
     const speedNorm = activeOnWater ? Math.max(0, Math.min(1, safeSpeed / (thresholds.happyMax * 1.25))) : 0;
     const isFoiling = isFoilDiscipline(discipline) && activeOnWater && safeSpeed >= SPEED_THRESHOLDS.foil.foilLiftMin;
 
-    // Playback rate scales Web Animations smoothly without resetting CSS keyframe phase.
     const motionRate = Number((0.72 + speedNorm * 1.1).toFixed(2));
     const sprayOpacity = activeOnWater
       ? Number(
@@ -313,8 +304,6 @@
 
   /**
    * Real-time (wall-clock `nowMs`) rate limiter for card position shifts in the dock.
-   * Keeps card slots steady between cooldown windows while preserving immediate updates
-   * on user interactions (load, pin/unpin, scrub, reset, visibility toggle, resize).
    */
   function createDockOrderController(customConfig = {}) {
     const cfg = { ...SLOT_SHIFT_CONFIG, ...customConfig };
@@ -361,7 +350,6 @@
         return { entries, shifted: false, rateLimited: false };
       }
 
-      // Enforce real-time cooldown between visual card-position shifts during playback.
       if (nowMs - lastShiftMs < cfg.shiftCooldownMs) {
         const heldEntries = displayedNames.map((name) => allEntriesByName.get(name));
         return { entries: heldEntries, shifted: false, rateLimited: true };
@@ -377,7 +365,6 @@
 
   /**
    * Tracks live rank transitions and emits rate-limited cheer / passed reactions.
-   * Pure clock injection (`nowMs`) makes it deterministic and unit-testable.
    */
   function createRankReactionTracker(customConfig = {}) {
     const cfg = { ...REACTION_CONFIG, ...customConfig };
@@ -576,7 +563,6 @@
         `<path d="M 75 38 C 81 24 83 12 76 11 C 70 10 66 22 67 35 Z" fill="${furLight}" stroke="${furDark}" stroke-width="1.25"/><path d="M 74 35 C 78 24 78 16 75 15 C 71 15 70 23 70 34 Z" fill="${innerEar}"/>`,
       );
     }
-    // Coastal Owl feathered ear tufts
     return wrap(
       `<path d="M 36 42 L 30 22 Q 43 26 50 35 Z" fill="${furMid}" stroke="${furDark}" stroke-width="1.2" stroke-linejoin="round"/><path d="M 38 38 L 35 27 Q 43 29 47 35 Z" fill="${furLight}"/>`,
       `<path d="M 84 42 L 90 22 Q 77 26 70 35 Z" fill="${furMid}" stroke="${furDark}" stroke-width="1.2" stroke-linejoin="round"/><path d="M 82 38 L 85 27 Q 77 29 73 35 Z" fill="${furLight}"/>`,
@@ -645,7 +631,6 @@
         <path d="M 41 64.5 L 47.5 65.5 M 40 68.5 L 47.5 68.5 M 79 64.5 L 72.5 65.5 M 80 68.5 L 72.5 68.5" stroke="${furDark}" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
       `;
     }
-    // Coastal Owl heart facial disc + crown feathers
     return `
       <path d="M 40 53 C 40 42 52 40 60 47 C 68 40 80 42 80 53 C 80 69 71 77 60 78.5 C 49 77 40 69 40 53 Z" fill="${muzzle}"/>
       <path d="M 55 34 Q 60 29 65 34 Q 60 36 55 34 Z" fill="${furLight}"/>
@@ -701,179 +686,342 @@
   }
 
   /**
-   * Back-layer frontal craft gear (sail / inflatable wing / parafoil canopy + bridle lines)
-   * positioned cleanly around the critter portrait as they charge toward the camera.
+   * Side-on sailing stance & craft geometry per discipline (sailing left -> right across the card).
+   * Returns: head anchor (`hx, hy, hs`), cheer arm origin, and back/front craft + body SVG layers.
    */
-  function buildCraftBackSvg(discipline, accent, secondary) {
+  function buildSideOnCraftScene(discipline, accent, secondary, species) {
     const trim = secondary || "#ffffff";
-    if (discipline === "Wingfoil") {
-      // Frontal inflatable handheld wing arched overhead: thick curved leading-edge tube,
-      // paneled ripstop canopy, translucent window, and central strut aiming down to hands.
-      return `
-        <g class="rc-craft-back rc-craft-wing">
-          <path d="M 6 33 Q 60 2 114 33 L 106 43 Q 60 20 14 43 Z" fill="${accent}" fill-opacity="0.88" stroke="#10202b" stroke-width="1.2" stroke-linejoin="round"/>
-          <path d="M 33 24 Q 60 13 87 24 L 82 32 Q 60 23 38 32 Z" fill="#d8f2ff" fill-opacity="0.34" stroke="rgba(255,255,255,0.45)" stroke-width="0.9"/>
-          <path d="M 8 33 Q 60 3 112 33" fill="none" stroke="#18242e" stroke-width="5.2" stroke-linecap="round"/>
-          <path d="M 9 32.5 Q 60 3.2 111 32.5" fill="none" stroke="${trim}" stroke-opacity="0.58" stroke-width="1.5" stroke-linecap="round"/>
-          <path d="M 60 16 L 60 31" stroke="#1a2732" stroke-width="4.2" stroke-linecap="round"/>
-        </g>
-      `;
-    }
-    if (discipline === "Parawing") {
-      // Frontal soft-fabric multi-cell parawing canopy arched high overhead with cell ribs
-      // and taut symmetrical bridle lines fanning around the head down to the control bar.
-      return `
-        <g class="rc-craft-back rc-craft-parawing">
-          <path d="M 10 27 Q 60 1 110 27 Q 103 34 94 33 Q 60 17 26 33 Q 17 34 10 27 Z" fill="${accent}" fill-opacity="0.9" stroke="#14222c" stroke-width="1.15" stroke-linejoin="round"/>
-          <path d="M 24 21 Q 60 9 96 21" fill="none" stroke="${trim}" stroke-opacity="0.55" stroke-width="1.3"/>
-          <path d="M 26 23 L 28 31 M 38 17 L 39 27 M 50 13 L 50.5 23 M 60 12 L 60 22 M 70 13 L 69.5 23 M 82 17 L 81 27 M 94 23 L 92 31" stroke="#14222c" stroke-opacity="0.55" stroke-width="0.95" stroke-linecap="round"/>
-          <!-- Symmetrical bridle line web angling cleanly outside the critter's head to the bar -->
-          <g stroke="rgba(235,248,255,0.72)" stroke-width="0.85" fill="none">
-            <path d="M 18 30 L 38 89 M 30 28 L 43 89 M 42 25 L 48 89"/>
-            <path d="M 102 30 L 82 89 M 90 28 L 77 89 M 78 25 L 72 89"/>
-          </g>
-        </g>
-      `;
-    }
-    if (discipline === "Formula") {
-      // Massive deep-cambered Formula race sail: wide pro mast sleeve, bold color panels,
-      // racing stripe, and 5 tight horizontal carbon racing battens charging forward.
-      return `
-        <g class="rc-craft-back rc-craft-sail">
-          <path d="M -4 -2 L 42 -2 Q 32 48 25 110 L -4 110 Z" fill="${accent}" fill-opacity="0.82"/>
-          <path d="M -4 36 L 34 28 L 31 58 L -4 62 Z" fill="${trim}" fill-opacity="0.28"/>
-          <path d="M 39 -2 Q 30 48 24 110" fill="none" stroke="#141e27" stroke-width="5.6" stroke-linecap="round"/>
-          <path d="M 38.5 -2 Q 29.5 48 23.5 110" fill="none" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.4"/>
-          <g stroke="#182530" stroke-width="1.35" stroke-opacity="0.72">
-            <line x1="-2" y1="14" x2="36" y2="10"/>
-            <line x1="-2" y1="32" x2="34" y2="27"/>
-            <line x1="-2" y1="50" x2="31" y2="45"/>
-            <line x1="-2" y1="68" x2="29" y2="63"/>
-            <line x1="-2" y1="86" x2="27" y2="82"/>
-          </g>
-        </g>
-      `;
-    }
+    const furMid = species.furMid;
+    const furDark = species.furDark;
+    const innerEar = species.innerEar;
+
     if (discipline === "Windfoil") {
-      // High-aspect Windfoil race sail (iQFoil style): sleek dark mast sleeve, deep foot,
-      // crisp monofilm window, and diagonal foil racing battens.
-      return `
+      // Side-on Windfoil (inspired by iQFoil side action): rider hiked back on left,
+      // nose-up foil board flying above lake on angled carbon hydrofoil mast, swept-back
+      // foil race sail with clear monofilm window, battens, curved boom, and harness lines.
+      return {
+        hx: 34,
+        hy: 42,
+        hs: 0.72,
+        fxX: 34,
+        fxY: 36,
+        cheerPawSvg: `
+          <g class="rc-cheer-paw" style="transform-origin: 36px 56px">
+            <path d="M 36 56 Q 23 43 21 29" fill="none" stroke="#18232d" stroke-width="5.2" stroke-linecap="round"/>
+            <circle cx="21" cy="27" r="4.6" fill="${furMid}" stroke="${furDark}" stroke-width="1.05"/>
+            <circle cx="21" cy="27.3" r="2" fill="${innerEar}" opacity="0.78"/>
+          </g>
+        `,
+        craftBackSvg: `
+          <g class="rc-craft-back rc-craft-sail">
+            <!-- Flying foil board & diagonal carbon hydrofoil mast piercing the water -->
+            <g class="rc-foil-assembly">
+              <ellipse class="rc-foil-shadow" cx="88" cy="112" rx="24" ry="3.5" fill="#061924" opacity="0.45"/>
+              <path d="M 85 92 L 90 91 L 98 122 L 93 122 Z" fill="#18242e" stroke="#0b1319" stroke-width="0.9"/>
+              <path d="M 87.5 92 L 95 121" stroke="rgba(255,255,255,0.25)" stroke-width="0.75"/>
+              <path d="M 84 113 Q 92 108 104 114" fill="none" stroke="rgba(225,248,255,0.78)" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- Compact foil board pitched nose-up -->
+              <path d="M 55 96 L 114 78 Q 123 76 121 81 L 114 86 L 64 102 Q 55 103 55 96 Z" fill="#eef5f8" stroke="#162530" stroke-width="1.25" stroke-linejoin="round"/>
+              <path d="M 62 96 L 112 81" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>
+              ${secondary ? `<path d="M 74 95 L 106 85" fill="none" stroke="${secondary}" stroke-width="1.3" stroke-linecap="round"/>` : ""}
+              <!-- Footstrap loops -->
+              <path d="M 65 93 Q 68 89 72 91 M 78 89 Q 81 85 85 87" fill="none" stroke="#18242e" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <!-- Angled Windfoil race sail with clear monofilm window and battens -->
+            <path d="M 58 2 L 88 2 L 92 84 L 74 88 L 54 38 Z" fill="${accent}" fill-opacity="0.88" stroke="#14212b" stroke-width="1.15" stroke-linejoin="round"/>
+            <path d="M 62 32 L 86 24 L 88 64 L 69 72 Z" fill="#dcf4ff" fill-opacity="0.52" stroke="rgba(255,255,255,0.5)" stroke-width="0.85"/>
+            <path d="M 58 2 L 92 84" fill="none" stroke="#141f29" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 57 2 L 91 84" fill="none" stroke="${trim}" stroke-opacity="0.4" stroke-width="1"/>
+            <g stroke="#182632" stroke-width="1.25" stroke-opacity="0.72">
+              <line x1="60" y1="16" x2="88" y2="10"/>
+              <line x1="62" y1="36" x2="89" y2="28"/>
+              <line x1="68" y1="56" x2="90" y2="48"/>
+              <line x1="72" y1="74" x2="91" y2="66"/>
+            </g>
+          </g>
+        `,
+        bodyAndFrontSvg: `
+          <g class="rc-body-side">
+            <!-- Wetsuit legs braced onto hovering foil board -->
+            <path d="M 38 74 Q 52 72 60 80 L 68 92" fill="none" stroke="#16212b" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 42 78 Q 56 76 66 82 L 77 89" fill="none" stroke="#1f2d3a" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Leaning torso + track-colored impact PFD vest -->
+            <path d="M 29 53 L 43 52 L 49 77 L 34 79 Z" fill="#18242e" stroke="#0c141b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M 31 54 L 43 53 L 47 72 L 35 73 Z" fill="${accent}" stroke="#0d161e" stroke-width="1"/>
+            ${secondary ? `<path d="M 32 61 L 45 60 L 46 66 L 33 67 Z" fill="${secondary}" opacity="0.92"/>` : ""}
+            <!-- Harness lines to boom -->
+            <path d="M 44 71 L 60 44 M 46 72 L 66 42" stroke="#d4e6f0" stroke-width="1" opacity="0.75"/>
+            <!-- Curved wishbone boom extending from mast to rider hands -->
+            <g class="rc-craft-grip">
+              <path d="M 76 42 Q 62 32 52 44 Q 58 51 77 45" fill="none" stroke="#111a22" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Back arm holding boom steady -->
+              <path d="M 41 55 Q 50 53 58 46" fill="none" stroke="#18242e" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="58" cy="46" r="4.1" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+              <!-- Front arm gripping upper boom (lifts smoothly during cheer) -->
+              <path class="rc-right-grip-arm" d="M 36 57 Q 47 50 54 41" fill="none" stroke="#1f2e3b" stroke-width="5.2" stroke-linecap="round"/>
+              <circle class="rc-right-grip-paw" cx="54" cy="41" r="4.2" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            </g>
+          </g>
+        `,
+      };
+    }
+
+    if (discipline === "Wingfoil") {
+      // Side-on Wingfoil (inspired by uploaded vertical-wing foil shot): rider standing tall
+      // on hovering compact foil board with angled carbon mast, holding a curved vertical/diagonal
+      // inflatable wing cleanly out in front on the right (NO mast attached to board!).
+      return {
+        hx: 35,
+        hy: 37,
+        hs: 0.72,
+        fxX: 35,
+        fxY: 31,
+        cheerPawSvg: `
+          <g class="rc-cheer-paw" style="transform-origin: 36px 53px">
+            <path d="M 36 53 Q 22 40 20 25" fill="none" stroke="#18232d" stroke-width="5.2" stroke-linecap="round"/>
+            <circle cx="20" cy="23" r="4.6" fill="${furMid}" stroke="${furDark}" stroke-width="1.05"/>
+            <circle cx="20" cy="23.3" r="2" fill="${innerEar}" opacity="0.78"/>
+          </g>
+        `,
+        craftBackSvg: `
+          <g class="rc-craft-back rc-craft-wing">
+            <!-- Compact hovering foil board + sleek angled carbon foil mast -->
+            <g class="rc-foil-assembly">
+              <ellipse class="rc-foil-shadow" cx="68" cy="113" rx="22" ry="3.4" fill="#061924" opacity="0.45"/>
+              <path d="M 67 93 L 72 92 L 64 122 L 59 122 Z" fill="#18242e" stroke="#0b1319" stroke-width="0.9"/>
+              <path d="M 55 114 Q 65 109 79 114" fill="none" stroke="rgba(225,248,255,0.8)" stroke-width="1.5" stroke-linecap="round"/>
+              <!-- Compact foil board hovering cleanly above lake -->
+              <path d="M 41 96 L 94 84 Q 102 83 99 88 L 92 92 L 48 100 Q 41 100 41 96 Z" fill="#f1f6f9" stroke="#162530" stroke-width="1.25" stroke-linejoin="round"/>
+              <path d="M 49 95 L 91 86" fill="none" stroke="${accent}" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M 53 91 Q 56 87 60 89 M 69 88 Q 72 84 76 86" fill="none" stroke="#18242e" stroke-width="1.7" stroke-linecap="round"/>
+            </g>
+            <!-- Iconic curved vertical inflatable wing held out in front (right half of card) -->
+            <path d="M 96 6 Q 116 32 119 60 Q 119 78 109 92 L 92 78 Q 95 58 76 52 Q 87 30 96 6 Z" fill="#edf6fb" fill-opacity="0.9" stroke="#15242f" stroke-width="1.15" stroke-linejoin="round"/>
+            <!-- Racer color accent panel + translucent window on wing canopy -->
+            <path d="M 94 24 Q 110 38 111 58 L 83 52 Q 88 37 94 24 Z" fill="${accent}" fill-opacity="0.82"/>
+            <path d="M 93 58 L 109 63 Q 108 75 103 83 L 88 72 Z" fill="#c7ecff" fill-opacity="0.42" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/>
+            <!-- Thick curved inflated leading-edge tube (distinctive wingfoil silhouette!) -->
+            <path d="M 96 7 Q 117 34 119 62 Q 119 79 110 91" fill="none" stroke="#1a2936" stroke-width="6.2" stroke-linecap="round"/>
+            <path d="M 96 7 Q 117 34 119 62 Q 119 79 110 91" fill="none" stroke="${accent}" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M 98 11 Q 115 35 117 61" fill="none" stroke="${trim}" stroke-opacity="0.6" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- Inflated center strut pointing back toward rider hands -->
+            <path d="M 113 49 L 69 51" stroke="#1a2834" stroke-width="4.4" stroke-linecap="round"/>
+            <path d="M 111 49 L 71 51" stroke="${trim}" stroke-opacity="0.35" stroke-width="1.1" stroke-linecap="round"/>
+          </g>
+        `,
+        bodyAndFrontSvg: `
+          <g class="rc-body-side">
+            <!-- Standing athletic legs planted on the hovering foil board -->
+            <path d="M 41 72 L 51 82 L 56 92" fill="none" stroke="#16212b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 46 72 L 62 80 L 71 88" fill="none" stroke="#1f2d3a" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Standing torso + track-colored PFD vest -->
+            <path d="M 33 49 L 47 50 L 50 74 L 36 74 Z" fill="#18242e" stroke="#0c141b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M 35 50 L 47 51 L 48 69 L 37 69 Z" fill="${accent}" stroke="#0d161e" stroke-width="1"/>
+            ${secondary ? `<path d="M 36 57 L 48 58 L 48 63 L 36 62 Z" fill="${secondary}" opacity="0.92"/>` : ""}
+            <!-- Arms reaching forward gripping wing center-strut handles -->
+            <g class="rc-craft-grip">
+              <path d="M 46 54 L 74 51" fill="none" stroke="#16222c" stroke-width="4.8" stroke-linecap="round"/>
+              <circle cx="75" cy="51" r="4" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+              <path class="rc-right-grip-arm" d="M 43 56 L 64 52" fill="none" stroke="#1f2e3b" stroke-width="5.2" stroke-linecap="round"/>
+              <circle class="rc-right-grip-paw" cx="65" cy="52" r="4.1" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            </g>
+          </g>
+        `,
+      };
+    }
+
+    if (discipline === "Parawing") {
+      // Side-on Parawing (inspired by uploaded single-skin parawing shot): rider standing on
+      // compact hovering foil board on the left, holding a short control bar with a crisp
+      // geometric fan of bridle lines extending out to a puffy billowing multi-cell soft wing on the right!
+      return {
+        hx: 30,
+        hy: 42,
+        hs: 0.7,
+        fxX: 30,
+        fxY: 36,
+        cheerPawSvg: `
+          <g class="rc-cheer-paw" style="transform-origin: 26px 57px">
+            <path d="M 26 57 Q 14 45 14 31" fill="none" stroke="#18232d" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="14" cy="29" r="4.4" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            <circle cx="14" cy="29.3" r="1.9" fill="${innerEar}" opacity="0.78"/>
+          </g>
+        `,
+        craftBackSvg: `
+          <g class="rc-craft-back rc-craft-parawing">
+            <!-- Compact hovering foil board + vertical carbon foil mast under rider on left -->
+            <g class="rc-foil-assembly">
+              <ellipse class="rc-foil-shadow" cx="44" cy="113" rx="18" ry="3.2" fill="#061924" opacity="0.45"/>
+              <path d="M 42 99 L 46 99 L 48 122 L 44 122 Z" fill="#18242e" stroke="#0b1319" stroke-width="0.9"/>
+              <path d="M 34 114 Q 44 110 56 115" fill="none" stroke="rgba(225,248,255,0.8)" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M 24 98 Q 44 93 64 98 Q 66 102 60 103 Q 44 101 28 103 Q 22 102 24 98 Z" fill="#f1f6f9" stroke="#162530" stroke-width="1.2"/>
+              <path d="M 31 98 Q 44 95 57 98" fill="none" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <!-- Crisp symmetrical bridle line web fanning rightward from bar (57, 56) to canopy -->
+            <g stroke="rgba(226,252,238,0.82)" stroke-width="0.85" fill="none">
+              <path d="M 57 56 L 84 18 M 57 56 L 96 28 M 57 56 L 106 42 M 57 56 L 109 56 M 57 56 L 106 70 M 57 56 L 97 82 M 57 56 L 86 92"/>
+              <path d="M 73 33 L 91 23 M 82 47 L 104 42 M 82 65 L 103 70 M 73 79 L 91 87" stroke-opacity="0.6"/>
+            </g>
+            <!-- Billowing C-curved multi-cell soft parafoil canopy on right half -->
+            <path d="M 81 14 Q 100 16 112 31 Q 124 48 121 68 Q 116 86 96 96 Q 87 98 84 92 Q 103 82 107 62 Q 110 42 94 26 Q 84 21 81 14 Z" fill="${accent}" fill-opacity="0.94" stroke="#15242f" stroke-width="1.15" stroke-linejoin="round"/>
+            <!-- Soft puffed cell lobe highlights along leading edge -->
+            <path d="M 88 18 Q 104 22 114 38 Q 121 54 117 70 Q 112 83 96 92" fill="none" stroke="${trim}" stroke-opacity="0.52" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 92 26 L 106 23 M 101 37 L 116 36 M 107 50 L 121 51 M 106 64 L 120 66 M 101 77 L 113 80 M 92 87 L 102 91" stroke="#15242f" stroke-opacity="0.45" stroke-width="0.9" stroke-linecap="round"/>
+          </g>
+        `,
+        bodyAndFrontSvg: `
+          <g class="rc-body-side">
+            <!-- Legs balanced on compact foil board -->
+            <path d="M 32 76 L 35 87 L 37 97" fill="none" stroke="#16212b" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 37 76 L 44 86 L 48 96" fill="none" stroke="#1f2d3a" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Torso + track-colored PFD vest -->
+            <path d="M 26 54 L 39 54 L 41 78 L 28 78 Z" fill="#18242e" stroke="#0c141b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M 28 55 L 39 55 L 40 72 L 29 72 Z" fill="${accent}" stroke="#0d161e" stroke-width="1"/>
+            ${secondary ? `<path d="M 29 61 L 40 61 L 40 66 L 29 66 Z" fill="${secondary}" opacity="0.92"/>` : ""}
+            <!-- Front arm reaching out holding compact parawing bar + rear balance arm -->
+            <g class="rc-craft-grip">
+              <path class="rc-right-grip-arm" d="M 27 58 Q 20 66 19 74" fill="none" stroke="#1b2732" stroke-width="4.6" stroke-linecap="round"/>
+              <circle class="rc-right-grip-paw" cx="19" cy="75" r="3.6" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+              <path d="M 38 57 L 56 56" fill="none" stroke="#1f2e3b" stroke-width="5" stroke-linecap="round"/>
+              <!-- Compact handheld control bar -->
+              <line x1="57" y1="50" x2="57" y2="62" stroke="#0f1820" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="56" cy="56" r="4" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            </g>
+          </g>
+        `,
+      };
+    }
+
+    if (discipline === "Formula") {
+      // Side-on Formula Windsurfing (inspired by uploaded Severne/Starboard Formula shot):
+      // Rider deeply hiked out on left, locked into harness lines, driving a MASSIVE deep-cambered
+      // multi-batten Formula race sail filling the right half over an extra-wide flat planing board!
+      return {
+        hx: 30,
+        hy: 43,
+        hs: 0.72,
+        fxX: 30,
+        fxY: 37,
+        cheerPawSvg: `
+          <g class="rc-cheer-paw" style="transform-origin: 31px 58px">
+            <path d="M 31 58 Q 18 45 16 30" fill="none" stroke="#18232d" stroke-width="5.2" stroke-linecap="round"/>
+            <circle cx="16" cy="28" r="4.5" fill="${furMid}" stroke="${furDark}" stroke-width="1.05"/>
+            <circle cx="16" cy="28.3" r="2" fill="${innerEar}" opacity="0.78"/>
+          </g>
+        `,
+        craftBackSvg: `
+          <g class="rc-craft-back rc-craft-sail">
+            <!-- Extra-wide flat high-volume Formula board skimming directly across water -->
+            <g class="rc-board-hull">
+              <path d="M 46 98 Q 84 93 122 103 L 116 109 Q 82 103 44 105 Q 40 102 46 98 Z" fill="#f3f8fa" stroke="#162530" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M 52 100 Q 84 96 116 104" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>
+              ${secondary ? `<path d="M 62 102 Q 86 100 110 105" fill="none" stroke="${secondary}" stroke-width="1.5" stroke-linecap="round"/>` : ""}
+              <!-- Rich planing wake & rooster tail spray -->
+              <path d="M 32 106 Q 46 100 62 106 M 92 108 Q 108 103 126 109" fill="none" stroke="rgba(232,250,255,0.85)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M 102 101 Q 115 95 127 100" fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <!-- MASSIVE deep-cambered Formula race sail filling right side -->
+            <path d="M 56 -2 L 128 -2 L 124 94 L 74 96 L 60 32 Z" fill="${accent}" fill-opacity="0.92" stroke="#13202a" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M 68 18 L 124 26 L 122 72 L 73 78 Z" fill="#e0f4ff" fill-opacity="0.46" stroke="rgba(255,255,255,0.5)" stroke-width="0.9"/>
+            ${secondary ? `<path d="M 73 72 L 123 68 L 123 82 L 74 86 Z" fill="${secondary}" fill-opacity="0.82"/>` : ""}
+            <!-- Thick pro Formula cammed mast sleeve -->
+            <path d="M 56 -2 Q 64 46 74 96" fill="none" stroke="#131e28" stroke-width="5.4" stroke-linecap="round"/>
+            <path d="M 57 -2 Q 65 46 75 96" fill="none" stroke="${accent}" stroke-opacity="0.5" stroke-width="1.5"/>
+            <!-- 5 tight Formula racing battens -->
+            <g stroke="#172430" stroke-width="1.45" stroke-opacity="0.78">
+              <line x1="60" y1="12" x2="127" y2="20"/>
+              <line x1="63" y1="30" x2="126" y2="38"/>
+              <line x1="66" y1="48" x2="125" y2="56"/>
+              <line x1="70" y1="66" x2="124" y2="73"/>
+              <line x1="73" y1="84" x2="123" y2="88"/>
+            </g>
+            <!-- Diagonal heavy race boom across sail -->
+            <path d="M 61 28 L 125 60" stroke="#111a22" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+        `,
+        bodyAndFrontSvg: `
+          <g class="rc-body-side">
+            <!-- Deeply hiked wetsuit legs braced onto wide Formula deck -->
+            <path d="M 35 76 L 52 86 L 62 98" fill="none" stroke="#16212b" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 40 79 L 58 88 L 70 97" fill="none" stroke="#1f2d3a" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Hiked torso + track-colored vest -->
+            <path d="M 26 55 L 40 54 L 46 79 L 31 81 Z" fill="#18242e" stroke="#0c141b" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M 28 56 L 40 55 L 44 74 L 32 75 Z" fill="${accent}" stroke="#0d161e" stroke-width="1"/>
+            ${secondary ? `<path d="M 29 63 L 42 62 L 43 68 L 30 69 Z" fill="${secondary}" opacity="0.92"/>` : ""}
+            <!-- Harness lines locked to race boom -->
+            <path d="M 41 72 L 58 45 M 43 73 L 64 43" stroke="#d4e6f0" stroke-width="1.1" opacity="0.78"/>
+            <!-- Front curve of wishbone race boom + paws gripping -->
+            <g class="rc-craft-grip">
+              <path d="M 64 31 Q 50 32 54 45 L 65 48" fill="none" stroke="#111a22" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M 38 57 Q 48 56 58 47" fill="none" stroke="#18242e" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="58" cy="47" r="4" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+              <path class="rc-right-grip-arm" d="M 33 59 Q 45 52 54 41" fill="none" stroke="#1f2e3b" stroke-width="5.2" stroke-linecap="round"/>
+              <circle class="rc-right-grip-paw" cx="54" cy="41" r="4.1" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            </g>
+          </g>
+        `,
+      };
+    }
+
+    // Classic fin Windsurf (inspired by uploaded North Sails planing fin shot, sailing left -> right):
+    // Rider hiked back over water hooked into harness lines, feet on planing board tail skimming
+    // the water with foamy spray, tall tapered freeride/slalom sail & curved boom on the right!
+    return {
+      hx: 32,
+      hy: 44,
+      hs: 0.72,
+      fxX: 32,
+      fxY: 38,
+      cheerPawSvg: `
+        <g class="rc-cheer-paw" style="transform-origin: 33px 59px">
+          <path d="M 33 59 Q 20 46 18 31" fill="none" stroke="#18232d" stroke-width="5.2" stroke-linecap="round"/>
+          <circle cx="18" cy="29" r="4.6" fill="${furMid}" stroke="${furDark}" stroke-width="1.05"/>
+          <circle cx="18" cy="29.3" r="2" fill="${innerEar}" opacity="0.78"/>
+        </g>
+      `,
+      craftBackSvg: `
         <g class="rc-craft-back rc-craft-sail">
-          <path d="M -4 -2 L 35 -2 Q 28 46 23 106 L -4 106 Z" fill="${accent}" fill-opacity="0.76"/>
-          <path d="M -2 34 L 29 29 L 26 60 L -2 63 Z" fill="#e6f7ff" fill-opacity="0.26"/>
-          <path d="M 33 -2 Q 26 46 21 106" fill="none" stroke="#15202a" stroke-width="4.4" stroke-linecap="round"/>
-          <g stroke="#1b2a36" stroke-width="1.2" stroke-opacity="0.65">
-            <line x1="-2" y1="18" x2="30" y2="14"/>
-            <line x1="-2" y1="40" x2="28" y2="35"/>
-            <line x1="-2" y1="62" x2="25" y2="57"/>
-            <line x1="-2" y1="84" x2="23" y2="80"/>
+          <!-- Classic pointed fin windsurf board planing directly ON the water with foamy spray -->
+          <g class="rc-board-hull">
+            <path d="M 52 103 L 116 95 Q 124 94 121 99 L 112 103 L 58 108 Q 50 108 52 103 Z" fill="#eef5f8" stroke="#162530" stroke-width="1.25" stroke-linejoin="round"/>
+            <path d="M 59 103 L 113 97" fill="none" stroke="${accent}" stroke-width="2.3" stroke-linecap="round"/>
+            <!-- Bright planing whitewater spray along board rail & tail -->
+            <path d="M 36 108 Q 52 101 68 108 M 86 106 Q 102 101 120 106" fill="none" stroke="rgba(232,250,255,0.88)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 46 103 Q 55 98 63 102" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+          <!-- Classic tall tapered Windsurf sail + curved mast -->
+          <path d="M 86 2 Q 96 48 82 99 L 106 95 Q 114 52 104 2 Z" fill="${accent}" fill-opacity="0.86" stroke="#14212b" stroke-width="1.15" stroke-linejoin="round"/>
+          <path d="M 89 34 L 107 32 L 106 68 L 86 72 Z" fill="#dff4ff" fill-opacity="0.48" stroke="rgba(255,255,255,0.5)" stroke-width="0.85"/>
+          <path d="M 86 2 Q 95 48 82 99" fill="none" stroke="#16222c" stroke-width="3.8" stroke-linecap="round"/>
+          <g stroke="#1b2b38" stroke-width="1.2" stroke-opacity="0.68">
+            <line x1="88" y1="22" x2="106" y2="19"/>
+            <line x1="90" y1="46" x2="108" y2="43"/>
+            <line x1="88" y1="70" x2="106" y2="67"/>
           </g>
         </g>
-      `;
-    }
-    // Classic fin Windsurf freeride/slalom sail: clean curved mast, vibrant panel + clear window
-    return `
-      <g class="rc-craft-back rc-craft-sail">
-        <path d="M -4 -2 L 31 -2 Q 24 48 19 108 L -4 108 Z" fill="${accent}" fill-opacity="0.7"/>
-        <path d="M -2 38 L 24 34 L 21 66 L -2 68 Z" fill="#e8f8ff" fill-opacity="0.28"/>
-        <path d="M 29 -2 Q 22 48 18 108" fill="none" stroke="#1b2833" stroke-width="3.6" stroke-linecap="round"/>
-        <g stroke="#203240" stroke-width="1.15" stroke-opacity="0.6">
-          <line x1="-2" y1="22" x2="25" y2="18"/>
-          <line x1="-2" y1="48" x2="22" y2="45"/>
-          <line x1="-2" y1="74" x2="20" y2="71"/>
+      `,
+      bodyAndFrontSvg: `
+        <g class="rc-body-side">
+          <!-- Hiked wetsuit legs extended onto planing board tail -->
+          <path d="M 37 77 L 52 89 L 61 101" fill="none" stroke="#16212b" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 42 80 L 58 91 L 70 100" fill="none" stroke="#1f2d3a" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Hiked torso + track-colored PFD vest -->
+          <path d="M 28 56 L 42 55 L 47 80 L 33 82 Z" fill="#18242e" stroke="#0c141b" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M 30 57 L 42 56 L 45 75 L 34 76 Z" fill="${accent}" stroke="#0d161e" stroke-width="1"/>
+          ${secondary ? `<path d="M 31 64 L 44 63 L 44 69 L 32 70 Z" fill="${secondary}" opacity="0.92"/>` : ""}
+          <!-- Harness lines from waist up to wishbone boom -->
+          <path d="M 43 74 L 66 52 M 45 75 L 72 52" stroke="#d4e6f0" stroke-width="1.05" opacity="0.78"/>
+          <!-- Curved wishbone boom extending left from mast to rider hands -->
+          <g class="rc-craft-grip">
+            <path d="M 88 50 Q 68 43 58 53 Q 66 58 88 53" fill="none" stroke="#111a22" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 41 59 L 64 53" fill="none" stroke="#18242e" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="65" cy="53" r="4" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+            <path class="rc-right-grip-arm" d="M 37 61 Q 49 56 58 50" fill="none" stroke="#1f2e3b" stroke-width="5.2" stroke-linecap="round"/>
+            <circle class="rc-right-grip-paw" cx="59" cy="50" r="4.1" fill="${furMid}" stroke="${furDark}" stroke-width="1"/>
+          </g>
         </g>
-      </g>
-    `;
-  }
-
-  /**
-   * Frontal oncoming board & hydrofoil (bottom of frame) + hands/paws gripping the
-   * discipline's boom, wing handles, or parawing control bar.
-   */
-  function buildCraftFrontSvg(discipline, accent, secondary, species) {
-    const deckStripe = secondary || accent;
-    const isFoil = isFoilDiscipline(discipline);
-
-    // 1. Oncoming board nose (and hydrofoil mast for foil crafts)
-    let boardSvg = "";
-    if (isFoil) {
-      // Compact rounded foil-board nose riding elevated above the water on a carbon hydrofoil mast
-      boardSvg = `
-        <g class="rc-foil-assembly">
-          <!-- Shadow on lake surface below flying foil board -->
-          <ellipse class="rc-foil-shadow" cx="60" cy="126" rx="28" ry="4" fill="#061924" opacity="0.46"/>
-          <!-- Vertical carbon hydrofoil mast slicing into water + rooster-tail wake -->
-          <path d="M 57.8 112 L 62.2 112 L 61.5 133 L 58.5 133 Z" fill="#18242e" stroke="#0b1319" stroke-width="0.9"/>
-          <path d="M 59.8 113 L 60.4 132" stroke="rgba(255,255,255,0.28)" stroke-width="0.7"/>
-          <path d="M 48 127 Q 56 123 60 125 Q 64 123 72 127" fill="none" stroke="rgba(225,248,255,0.78)" stroke-width="1.6" stroke-linecap="round"/>
-          <!-- Compact rounded foil board bow hovering above water -->
-          <path d="M 28 110 Q 60 100 92 110 Q 94 115 88 117 Q 60 113 32 117 Q 26 115 28 110 Z" fill="#f1f6f9" stroke="#182834" stroke-width="1.25"/>
-          <path d="M 38 111 Q 60 105 82 111" fill="none" stroke="${deckStripe}" stroke-width="2.2" stroke-linecap="round"/>
-        </g>
-      `;
-    } else if (discipline === "Formula") {
-      // Extra-wide flat high-volume Formula board nose planing hard on water with wide bow spray
-      boardSvg = `
-        <g class="rc-board-hull">
-          <path d="M 10 118 Q 60 105 110 118 L 112 126 Q 60 120 8 126 Z" fill="#f4f8fa" stroke="#162530" stroke-width="1.3"/>
-          <path d="M 20 118 Q 60 110 100 118" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>
-          ${secondary ? `<path d="M 34 119 Q 60 114 86 119" fill="none" stroke="${secondary}" stroke-width="1.8" stroke-linecap="round"/>` : ""}
-          <!-- Wide twin bow-spray plumes -->
-          <path d="M 6 123 Q 16 118 25 123 M 95 123 Q 104 118 114 123" fill="none" stroke="rgba(232,250,255,0.85)" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M 24 126 Q 60 122 96 126" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.4" stroke-linecap="round"/>
-        </g>
-      `;
-    } else {
-      // Classic pointed Windsurf board nose slicing through water with twin V-wake foam
-      boardSvg = `
-        <g class="rc-board-hull">
-          <path d="M 24 119 Q 60 103 96 119 Q 95 125 89 126 Q 60 119 31 126 Q 25 125 24 119 Z" fill="#eef4f7" stroke="#162632" stroke-width="1.3"/>
-          <path d="M 38 117 Q 60 109 82 117" fill="none" stroke="${deckStripe}" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M 16 124 Q 26 118 35 124 M 85 124 Q 94 118 104 124" fill="none" stroke="rgba(230,249,255,0.82)" stroke-width="1.7" stroke-linecap="round"/>
-        </g>
-      `;
-    }
-
-    // 2. Controls & paws (boom, wing handles, or parawing bar)
-    let gripSvg = "";
-    if (discipline === "Wingfoil") {
-      // Raised arms gripping a sleek wing boom/strut handle bar in front of shoulders
-      gripSvg = `
-        <g class="rc-craft-grip">
-          <path d="M 35 94 Q 30 84 37 78" fill="none" stroke="#1b2630" stroke-width="5.8" stroke-linecap="round"/>
-          <path class="rc-right-grip-arm" d="M 85 94 Q 90 84 83 78" fill="none" stroke="#1b2630" stroke-width="5.8" stroke-linecap="round"/>
-          <path d="M 35 78 Q 60 74 85 78" fill="none" stroke="#0f1820" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="37" cy="78" r="4.6" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-          <circle class="rc-right-grip-paw" cx="83" cy="78" r="4.6" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-        </g>
-      `;
-    } else if (discipline === "Parawing") {
-      // Short compact horizontal parawing control bar held cleanly in front of chest
-      gripSvg = `
-        <g class="rc-craft-grip">
-          <path d="M 34 96 Q 38 91 44 89" fill="none" stroke="#1b2630" stroke-width="5.6" stroke-linecap="round"/>
-          <path class="rc-right-grip-arm" d="M 86 96 Q 82 91 76 89" fill="none" stroke="#1b2630" stroke-width="5.6" stroke-linecap="round"/>
-          <line x1="37" y1="89" x2="83" y2="89" stroke="#101a22" stroke-width="3.4" stroke-linecap="round"/>
-          <line x1="41" y1="89" x2="79" y2="89" stroke="${accent}" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
-          <circle cx="44" cy="89" r="4.5" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-          <circle class="rc-right-grip-paw" cx="76" cy="89" r="4.5" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-        </g>
-      `;
-    } else {
-      // Windsurf / Windfoil / Formula curved wishbone boom extending from the mast across chest
-      const mastX = discipline === "Formula" ? 26 : discipline === "Windfoil" ? 23 : 20;
-      gripSvg = `
-        <g class="rc-craft-grip">
-          <path d="M ${mastX} 86 Q 56 82 86 89" fill="none" stroke="#0d161d" stroke-width="3.8" stroke-linecap="round"/>
-          <path d="M ${mastX + 2} 85.4 Q 56 81.8 84 88.2" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.9" stroke-linecap="round"/>
-          <circle cx="${mastX}" cy="86" r="3" fill="#2c3e4c" stroke="#0c141b" stroke-width="1"/>
-          <circle cx="45" cy="85.2" r="4.6" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-          <circle class="rc-right-grip-paw" cx="74" cy="87.2" r="4.6" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.1"/>
-        </g>
-      `;
-    }
-
-    return `${boardSvg}${gripSvg}`;
+      `,
+    };
   }
 
   function buildCritterPortraitSvg(track, species) {
@@ -886,7 +1034,6 @@
     };
     const accent = track.color || "#68d0aa";
     const secondary = track.secondaryColor || null;
-    const vestTrim = secondary || "#12212a";
     const eyelidFill = species.id === "raccoon" ? species.furDark : species.isBird ? species.muzzle : species.furMid;
 
     const leftEyeX = 60 - species.eyeSpread;
@@ -894,11 +1041,15 @@
     const leftCheekX = 60 - species.cheekX;
     const rightCheekX = 60 + species.cheekX;
 
+    const scene = buildSideOnCraftScene(track.discipline, accent, secondary, species);
+    const fxDx = scene.fxX - 34;
+    const fxDy = scene.fxY - 36;
+
     return `
-      <svg class="rc-svg" viewBox="0 0 120 132" role="img" aria-hidden="true">
+      <svg class="rc-svg" viewBox="0 0 132 120" role="img" aria-hidden="true">
         <defs>
           <clipPath id="${ids.clip}">
-            <rect x="0" y="0" width="120" height="132" rx="7"/>
+            <rect x="0" y="0" width="132" height="120" rx="7"/>
           </clipPath>
           <linearGradient id="${ids.sky}" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#195282"/>
@@ -917,131 +1068,115 @@
         </defs>
 
         <g clip-path="url(#${ids.clip})">
-          <!-- Lake Washington sky, Mercer Island hills, and seamlessly looping water waves (exact 40 px period) -->
-          <rect x="0" y="0" width="120" height="132" fill="url(#${ids.sky})"/>
+          <!-- Lake Washington sky, hills, and seamlessly looping 40 px horizontal water waves -->
+          <rect x="0" y="0" width="132" height="120" fill="url(#${ids.sky})"/>
           <g class="rc-horizon">
-            <path d="M -10 82 Q 20 70 46 77 Q 74 65 100 75 Q 114 71 130 79 L 130 90 L -10 90 Z" fill="#274c43" opacity="0.72"/>
-            <rect x="-10" y="82" width="140" height="58" fill="url(#${ids.water})"/>
+            <path d="M -10 78 Q 22 66 50 73 Q 82 61 112 72 Q 126 67 142 75 L 142 86 L -10 86 Z" fill="#274c43" opacity="0.72"/>
+            <rect x="-10" y="78" width="152" height="50" fill="url(#${ids.water})"/>
             <g class="rc-waves">
-              <path d="M -40 90 Q -30 87 -20 90 T 0 90 T 20 90 T 40 90 T 60 90 T 80 90 T 100 90 T 120 90 T 140 90 T 160 90" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.35"/>
-              <path d="M -30 102 Q -20 99 -10 102 T 10 102 T 30 102 T 50 102 T 70 102 T 90 102 T 110 102 T 130 102 T 150 102 T 170 102" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
-              <path d="M -40 116 Q -30 113 -20 116 T 0 116 T 20 116 T 40 116 T 60 116 T 80 116 T 100 116 T 120 116 T 140 116 T 160 116" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.1"/>
+              <path d="M -40 86 Q -30 83 -20 86 T 0 86 T 20 86 T 40 86 T 60 86 T 80 86 T 100 86 T 120 86 T 140 86 T 160 86 T 180 86" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.3"/>
+              <path d="M -30 98 Q -20 95 -10 98 T 10 98 T 30 98 T 50 98 T 70 98 T 90 98 T 110 98 T 130 98 T 150 98 T 170 98 T 190 98" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+              <path d="M -40 111 Q -30 108 -20 111 T 0 111 T 20 111 T 40 111 T 60 111 T 80 111 T 100 111 T 120 111 T 140 111 T 160 111 T 180 111" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.1"/>
             </g>
           </g>
 
-          <!-- Animated oncoming craft + critter rig (continuous water glide on .rc-rig; foil lift + reactions decoupled inside) -->
+          <!-- Side-on craft + critter rig (continuous water glide on .rc-rig; foil lift & reactions decoupled inside) -->
           <g class="rc-rig">
             <g class="rc-foil-lift">
-              <!-- Back craft layer: discipline-specific sail, inflatable wing, or parawing canopy + bridles -->
-              ${buildCraftBackSvg(track.discipline, accent, secondary)}
+              ${scene.craftBackSvg}
 
               <g class="rc-react-motion">
-                <!-- Wetsuit torso + track-colored PFD vest -->
-                <path d="M 27 115 Q 31 87 48 82 L 72 82 Q 89 87 93 115 Z" fill="#1b2630" stroke="#0c141b" stroke-width="1.4"/>
-                <path d="M 38 114 L 42 84 L 53 83 L 54 114 Z" fill="${accent}" opacity="0.95" stroke="#0c141b" stroke-width="1.1"/>
-                <path d="M 82 114 L 78 84 L 67 83 L 66 114 Z" fill="${accent}" opacity="0.95" stroke="#0c141b" stroke-width="1.1"/>
-                ${secondary ? `<path d="M 42 84 L 53 83 L 53.5 89.5 L 41.3 90.8 Z M 78 84 L 67 83 L 66.5 89.5 L 78.7 90.8 Z" fill="${secondary}" opacity="0.92"/>` : ""}
-                <rect x="50" y="95" width="20" height="4.5" rx="1.8" fill="#0f1820" stroke="${vestTrim}" stroke-width="0.9"/>
-                <rect x="57" y="94.2" width="6" height="6" rx="1.1" fill="#3a4f60"/>
+                ${scene.bodyAndFrontSvg}
+                ${scene.cheerPawSvg}
 
-                <!-- Celebratory raised paw/wing (smoothly fades & waves during cheer) -->
-                <g class="rc-cheer-paw">
-                  <path d="M 86 96 Q 100 84 99 68" fill="none" stroke="#1b2630" stroke-width="6.4" stroke-linecap="round"/>
-                  <circle cx="99" cy="66" r="5.6" fill="${species.furMid}" stroke="${species.furDark}" stroke-width="1.15"/>
-                  <circle cx="98.6" cy="66.5" r="2.4" fill="${species.innerEar}" opacity="0.78"/>
-                </g>
+                <!-- Varied Animal-Crossing critter head anchored cleanly in side-on chibi scale -->
+                <g transform="translate(${scene.hx}, ${scene.hy}) scale(${scene.hs}) translate(-60, -56)">
+                  <g class="rc-head">
+                    ${buildEarsSvg(species)}
+                    <path d="${species.headPath}" fill="url(#${ids.fur})" stroke="${species.furDark}" stroke-width="1.35" stroke-linejoin="round"/>
+                    <ellipse cx="56" cy="36.5" rx="10" ry="3.5" fill="#ffffff" opacity="0.14"/>
 
-                <!-- Varied Animal-Crossing critter head -->
-                <g class="rc-head">
-                  ${buildEarsSvg(species)}
-                  <path d="${species.headPath}" fill="url(#${ids.fur})" stroke="${species.furDark}" stroke-width="1.3" stroke-linejoin="round"/>
-                  <ellipse cx="56" cy="36.5" rx="10" ry="3.5" fill="#ffffff" opacity="0.14"/>
+                    ${buildFaceMarkingsSvg(species)}
 
-                  ${buildFaceMarkingsSvg(species)}
-
-                  <!-- Rosy cheeks -->
-                  <g class="rc-cheeks">
-                    <ellipse cx="${leftCheekX}" cy="${species.cheekY}" rx="5.2" ry="3.1" fill="${species.cheek}"/>
-                    <ellipse cx="${rightCheekX}" cy="${species.cheekY}" rx="5.2" ry="3.1" fill="${species.cheek}"/>
-                  </g>
-
-                  <!-- Expressive species-proportioned eyes + joyful arcs + watery sad rim + blinking lids -->
-                  <g class="rc-eyes">
-                    <g class="rc-eye rc-eye-left">
-                      <ellipse class="rc-eye-ball" cx="${leftEyeX}" cy="53" rx="${species.eyeRx}" ry="${species.eyeRy}" fill="#182028"/>
-                      <circle class="rc-eye-glint" cx="${leftEyeX + 1.4}" cy="51.2" r="1.5" fill="#ffffff"/>
-                      <circle class="rc-eye-glint" cx="${leftEyeX - 1.1}" cy="54.7" r="0.72" fill="#ffffff" opacity="0.7"/>
-                      <path class="rc-eye-sad-shine" d="M ${leftEyeX - 2.8} 56 Q ${leftEyeX} 58 ${leftEyeX + 2.8} 56" fill="none" stroke="#9be5ff" stroke-width="1.45" stroke-linecap="round"/>
-                      <path class="rc-eye-arc" d="M ${leftEyeX - 4.8} 54.4 Q ${leftEyeX} 48.4 ${leftEyeX + 4.8} 54.4" fill="none" stroke="#1e1714" stroke-width="2.3" stroke-linecap="round"/>
-                      <rect class="rc-eyelid" x="${leftEyeX - species.eyeRx - 0.8}" y="${53 - species.eyeRy - 0.8}" width="${species.eyeRx * 2 + 1.6}" height="${species.eyeRy * 2 + 1.6}" rx="4.5" fill="${eyelidFill}"/>
+                    <g class="rc-cheeks">
+                      <ellipse cx="${leftCheekX}" cy="${species.cheekY}" rx="5.2" ry="3.1" fill="${species.cheek}"/>
+                      <ellipse cx="${rightCheekX}" cy="${species.cheekY}" rx="5.2" ry="3.1" fill="${species.cheek}"/>
                     </g>
-                    <g class="rc-eye rc-eye-right">
-                      <ellipse class="rc-eye-ball" cx="${rightEyeX}" cy="53" rx="${species.eyeRx}" ry="${species.eyeRy}" fill="#182028"/>
-                      <circle class="rc-eye-glint" cx="${rightEyeX + 1.4}" cy="51.2" r="1.5" fill="#ffffff"/>
-                      <circle class="rc-eye-glint" cx="${rightEyeX - 1.1}" cy="54.7" r="0.72" fill="#ffffff" opacity="0.7"/>
-                      <path class="rc-eye-sad-shine" d="M ${rightEyeX - 2.8} 56 Q ${rightEyeX} 58 ${rightEyeX + 2.8} 56" fill="none" stroke="#9be5ff" stroke-width="1.45" stroke-linecap="round"/>
-                      <path class="rc-eye-arc" d="M ${rightEyeX - 4.8} 54.4 Q ${rightEyeX} 48.4 ${rightEyeX + 4.8} 54.4" fill="none" stroke="#1e1714" stroke-width="2.3" stroke-linecap="round"/>
-                      <rect class="rc-eyelid" x="${rightEyeX - species.eyeRx - 0.8}" y="${53 - species.eyeRy - 0.8}" width="${species.eyeRx * 2 + 1.6}" height="${species.eyeRy * 2 + 1.6}" rx="4.5" fill="${eyelidFill}"/>
+
+                    <g class="rc-eyes">
+                      <g class="rc-eye rc-eye-left">
+                        <ellipse class="rc-eye-ball" cx="${leftEyeX}" cy="53" rx="${species.eyeRx}" ry="${species.eyeRy}" fill="#182028"/>
+                        <circle class="rc-eye-glint" cx="${leftEyeX + 1.4}" cy="51.2" r="1.5" fill="#ffffff"/>
+                        <circle class="rc-eye-glint" cx="${leftEyeX - 1.1}" cy="54.7" r="0.72" fill="#ffffff" opacity="0.7"/>
+                        <path class="rc-eye-sad-shine" d="M ${leftEyeX - 2.8} 56 Q ${leftEyeX} 58 ${leftEyeX + 2.8} 56" fill="none" stroke="#9be5ff" stroke-width="1.5" stroke-linecap="round"/>
+                        <path class="rc-eye-arc" d="M ${leftEyeX - 4.8} 54.4 Q ${leftEyeX} 48.4 ${leftEyeX + 4.8} 54.4" fill="none" stroke="#1e1714" stroke-width="2.4" stroke-linecap="round"/>
+                        <rect class="rc-eyelid" x="${leftEyeX - species.eyeRx - 0.8}" y="${53 - species.eyeRy - 0.8}" width="${species.eyeRx * 2 + 1.6}" height="${species.eyeRy * 2 + 1.6}" rx="4.5" fill="${eyelidFill}"/>
+                      </g>
+                      <g class="rc-eye rc-eye-right">
+                        <ellipse class="rc-eye-ball" cx="${rightEyeX}" cy="53" rx="${species.eyeRx}" ry="${species.eyeRy}" fill="#182028"/>
+                        <circle class="rc-eye-glint" cx="${rightEyeX + 1.4}" cy="51.2" r="1.5" fill="#ffffff"/>
+                        <circle class="rc-eye-glint" cx="${rightEyeX - 1.1}" cy="54.7" r="0.72" fill="#ffffff" opacity="0.7"/>
+                        <path class="rc-eye-sad-shine" d="M ${rightEyeX - 2.8} 56 Q ${rightEyeX} 58 ${rightEyeX + 2.8} 56" fill="none" stroke="#9be5ff" stroke-width="1.5" stroke-linecap="round"/>
+                        <path class="rc-eye-arc" d="M ${rightEyeX - 4.8} 54.4 Q ${rightEyeX} 48.4 ${rightEyeX + 4.8} 54.4" fill="none" stroke="#1e1714" stroke-width="2.4" stroke-linecap="round"/>
+                        <rect class="rc-eyelid" x="${rightEyeX - species.eyeRx - 0.8}" y="${53 - species.eyeRy - 0.8}" width="${species.eyeRx * 2 + 1.6}" height="${species.eyeRy * 2 + 1.6}" rx="4.5" fill="${eyelidFill}"/>
+                      </g>
+                    </g>
+
+                    <path class="rc-brow rc-brow-left" d="M ${leftEyeX - 5.2} 45.2 Q ${leftEyeX} 43.3 ${leftEyeX + 5} 44.9" fill="none" stroke="${species.furDark}" stroke-width="2.15" stroke-linecap="round"/>
+                    <path class="rc-brow rc-brow-right" d="M ${rightEyeX - 5} 44.9 Q ${rightEyeX} 43.3 ${rightEyeX + 5.2} 45.2" fill="none" stroke="${species.furDark}" stroke-width="2.15" stroke-linecap="round"/>
+
+                    ${buildMouthsSvg(species)}
+
+                    <g class="rc-tear">
+                      <path d="M ${leftEyeX - 5} 57 Q ${leftEyeX - 2.6} 61 ${leftEyeX - 5} 63 Q ${leftEyeX - 7.4} 61 ${leftEyeX - 5} 57 Z" fill="#8ee6ff" stroke="#1b6787" stroke-width="0.7"/>
                     </g>
                   </g>
-
-                  <!-- Expressive eyebrows -->
-                  <path class="rc-brow rc-brow-left" d="M ${leftEyeX - 5.2} 45.2 Q ${leftEyeX} 43.3 ${leftEyeX + 5} 44.9" fill="none" stroke="${species.furDark}" stroke-width="2.1" stroke-linecap="round"/>
-                  <path class="rc-brow rc-brow-right" d="M ${rightEyeX - 5} 44.9 Q ${rightEyeX} 43.3 ${rightEyeX + 5.2} 45.2" fill="none" stroke="${species.furDark}" stroke-width="2.1" stroke-linecap="round"/>
-
-                  ${buildMouthsSvg(species)}
-
-                  <!-- Animated teardrop on sad reaction -->
-                  <g class="rc-tear">
-                    <path d="M ${leftEyeX - 5} 57 Q ${leftEyeX - 2.6} 61 ${leftEyeX - 5} 63 Q ${leftEyeX - 7.4} 61 ${leftEyeX - 5} 57 Z" fill="#8ee6ff" stroke="#1b6787" stroke-width="0.7"/>
-                  </g>
                 </g>
-
-                <!-- Front craft layer: oncoming board/hydrofoil + paws gripping boom/bar/handles -->
-                ${buildCraftFrontSvg(track.discipline, accent, secondary, species)}
               </g>
             </g>
           </g>
 
-          <!-- Smoothly faded Animal-Crossing emote overlays -->
-          <g class="rc-fx rc-fx-cheer">
-            <path class="rc-sparkle rc-sparkle-1" d="M 20 26 L 22 20 L 24 26 L 30 28 L 24 30 L 22 36 L 20 30 L 14 28 Z" fill="#ffe169" stroke="#9c6b00" stroke-width="0.6"/>
-            <path class="rc-sparkle rc-sparkle-2" d="M 98 22 L 99.6 17 L 101.2 22 L 106 23.6 L 101.2 25.2 L 99.6 30 L 98 25.2 L 93 23.6 Z" fill="#7cf2c2" stroke="#156b4d" stroke-width="0.6"/>
-            <circle class="rc-sparkle rc-sparkle-3" cx="25" cy="46" r="2.4" fill="#ff94b8"/>
-            <circle class="rc-sparkle rc-sparkle-2" cx="95" cy="44" r="2.2" fill="#ffe169"/>
-            <path class="rc-sparkle rc-sparkle-1" d="M 60 12 L 61.3 8 L 62.6 12 L 66.5 13.3 L 62.6 14.6 L 61.3 18.5 L 60 14.6 L 56 13.3 Z" fill="#ffffff"/>
+          <!-- Smoothly faded Animal-Crossing emote overlays anchored cleanly around the critter head -->
+          <g transform="translate(${fxDx}, ${fxDy})">
+            <g class="rc-fx rc-fx-cheer">
+              <path class="rc-sparkle rc-sparkle-1" d="M 11 20 L 12.6 15 L 14.2 20 L 19 21.6 L 14.2 23.2 L 12.6 28 L 11 23.2 L 6 21.6 Z" fill="#ffe169" stroke="#9c6b00" stroke-width="0.6"/>
+              <path class="rc-sparkle rc-sparkle-2" d="M 54 16 L 55.4 11.5 L 56.8 16 L 61 17.4 L 56.8 18.8 L 55.4 23 L 54 18.8 L 50 17.4 Z" fill="#7cf2c2" stroke="#156b4d" stroke-width="0.6"/>
+              <circle class="rc-sparkle rc-sparkle-3" cx="12" cy="46" r="2.2" fill="#ff94b8"/>
+              <circle class="rc-sparkle rc-sparkle-2" cx="56" cy="36" r="2.1" fill="#ffe169"/>
+              <path class="rc-sparkle rc-sparkle-1" d="M 33 11 L 34.2 7.5 L 35.4 11 L 39 12.2 L 35.4 13.4 L 34.2 17 L 33 13.4 L 29.5 12.2 Z" fill="#ffffff"/>
+            </g>
+
+            <g class="rc-fx rc-fx-frustrated">
+              <g class="rc-puff-mark">
+                <path d="M 52 17 Q 56 19 54 23 M 60 16 Q 57 19 59 23 M 52 25 Q 56 23 59 26" fill="none" stroke="#ff6b6b" stroke-width="1.9" stroke-linecap="round"/>
+              </g>
+              <g class="rc-steam-puff">
+                <circle cx="13" cy="32" r="3.8" fill="rgba(255,255,255,0.86)"/>
+                <circle cx="17.5" cy="28.5" r="2.9" fill="rgba(255,255,255,0.76)"/>
+                <circle cx="9.5" cy="28.5" r="2.4" fill="rgba(255,255,255,0.7)"/>
+              </g>
+            </g>
+
+            <g class="rc-fx rc-fx-sad">
+              <g class="rc-gloom-cloud">
+                <path d="M 20 19 Q 20 13.5 25.5 13.5 Q 28.5 8.5 35.5 9.5 Q 42 8.5 44.5 13.5 Q 50 13.5 50 19 Q 50 22.5 45.5 22.5 L 24.5 22.5 Q 20 22.5 20 19 Z" fill="#6b8096" stroke="#2c3d4f" stroke-width="1"/>
+                <path class="rc-raindrop" d="M 28 25 L 26.5 30 M 35 24 L 33.5 29 M 42 25 L 40.5 30" stroke="#8fd8ff" stroke-width="1.45" stroke-linecap="round"/>
+              </g>
+            </g>
           </g>
 
-          <g class="rc-fx rc-fx-frustrated">
-            <g class="rc-puff-mark">
-              <path d="M 94 21 Q 98 23 96 27 M 103 20 Q 100 23 102 27 M 94 30 Q 98 28 101 31" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-linecap="round"/>
-            </g>
-            <g class="rc-steam-puff">
-              <circle cx="19" cy="40" r="4.1" fill="rgba(255,255,255,0.84)"/>
-              <circle cx="24" cy="36.5" r="3.1" fill="rgba(255,255,255,0.74)"/>
-              <circle cx="15" cy="36" r="2.6" fill="rgba(255,255,255,0.68)"/>
-            </g>
-          </g>
-
-          <g class="rc-fx rc-fx-sad">
-            <g class="rc-gloom-cloud">
-              <path d="M 43 22 Q 43 16 49 16 Q 52 10 60 11 Q 67 10 70 16 Q 76 16 76 22 Q 76 26 71 26 L 48 26 Q 43 26 43 22 Z" fill="#6b8096" stroke="#2c3d4f" stroke-width="1"/>
-              <path class="rc-raindrop" d="M 52 29 L 50.5 34 M 60 28 L 58.5 33 M 68 29 L 66.5 34" stroke="#8fd8ff" stroke-width="1.5" stroke-linecap="round"/>
-            </g>
-          </g>
-
-          <!-- High-speed sea spray & wind streaks -->
+          <!-- High-speed sea spray & wind streaks rushing past leftwards -->
           <g class="rc-spray" style="opacity:0">
-            <line x1="10" y1="22" x2="32" y2="17" stroke="rgba(255,255,255,0.62)" stroke-width="1.25" stroke-linecap="round"/>
-            <line x1="88" y1="30" x2="112" y2="24" stroke="rgba(255,255,255,0.5)" stroke-width="1.1" stroke-linecap="round"/>
-            <circle cx="20" cy="96" r="1.7" fill="rgba(210,246,255,0.84)"/>
-            <circle cx="100" cy="92" r="1.5" fill="rgba(255,255,255,0.78)"/>
-            <circle cx="105" cy="112" r="2" fill="rgba(210,246,255,0.76)"/>
+            <line x1="10" y1="18" x2="28" y2="16" stroke="rgba(255,255,255,0.6)" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="94" y1="24" x2="118" y2="21" stroke="rgba(255,255,255,0.48)" stroke-width="1.1" stroke-linecap="round"/>
+            <circle cx="38" cy="100" r="1.6" fill="rgba(210,246,255,0.85)"/>
+            <circle cx="52" cy="95" r="1.4" fill="rgba(255,255,255,0.78)"/>
+            <circle cx="24" cy="106" r="1.9" fill="rgba(210,246,255,0.75)"/>
           </g>
 
           <!-- KSP-style cockpit cam vignette & corner reticle ticks -->
-          <rect x="0" y="0" width="120" height="132" rx="7" fill="none" stroke="rgba(0,0,0,0.42)" stroke-width="6"/>
-          <path d="M 6 14 L 6 6 L 14 6 M 106 6 L 114 6 L 114 14" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.1"/>
+          <rect x="0" y="0" width="132" height="120" rx="7" fill="none" stroke="rgba(0,0,0,0.42)" stroke-width="6"/>
+          <path d="M 6 14 L 6 6 L 14 6 M 118 6 L 126 6 L 126 14" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.1"/>
         </g>
       </svg>
     `;
@@ -1125,7 +1260,6 @@
       const wasPopulated = !containerEl.hidden && containerEl.childElementCount > 0;
       containerEl.hidden = false;
 
-      // Capture existing card screen X positions BEFORE any DOM mutations for smooth FLIP glide.
       const shouldAnimateFlip = animateShift && wasPopulated && !prefersReducedMotion();
       const prevLeftByCard = new Map();
       if (shouldAnimateFlip) {
@@ -1255,7 +1389,6 @@
           card._reactionPill.textContent = rxLabel;
         }
 
-        // Adjust continuous water & bobbing speed via playbackRate (zero phase jumps!).
         if (Math.abs(card._lastRate - camState.motionRate) >= 0.12) {
           card._lastRate = camState.motionRate;
           applyPhaseSafePlaybackRate(card._waves, camState.motionRate);
@@ -1343,7 +1476,6 @@
                 };
               }
             } else {
-              // Newly entering card slides & fades smoothly into place in front of retreating cards.
               card.style.zIndex = "2";
               const anim = card.animate(
                 [
