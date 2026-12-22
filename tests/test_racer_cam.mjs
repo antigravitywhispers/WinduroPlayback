@@ -13,6 +13,7 @@ const {
   computeBaseCamState,
   createRankReactionTracker,
   selectDockEntries,
+  createRacerCamDock,
   buildCritterPortraitSvg,
 } = racerCam;
 
@@ -350,5 +351,82 @@ test("createRankReactionTracker silently resyncs when guard conditions fail", ()
     });
     assert.equal(tracker.getReaction("B", 5000), null, `${gc.name} should not fire cheer`);
     assert.equal(tracker.getReaction("A", 5000), null, `${gc.name} should not fire passed`);
+  }
+});
+
+// Verify dock telemetry updates immediately on rank/finish transitions or paused scrubs within one throttle bucket.
+test("createRacerCamDock refreshes telemetry immediately on status/rank changes or forceTelemetry", () => {
+  const makeStubEl = () => {
+    const attrs = {};
+    const styleProps = {};
+    return {
+      dataset: {},
+      className: "",
+      hidden: false,
+      title: "",
+      textContent: "",
+      children: [],
+      get childElementCount() {
+        return this.children.length;
+      },
+      style: {
+        setProperty(k, v) {
+          styleProps[k] = v;
+        },
+      },
+      setAttribute(k, v) {
+        attrs[k] = v;
+      },
+      addEventListener() {},
+      remove() {},
+      replaceChildren(...nodes) {
+        this.children = nodes;
+      },
+      querySelector(sel) {
+        this._q ??= {};
+        if (!this._q[sel]) this._q[sel] = makeStubEl();
+        return this._q[sel];
+      },
+    };
+  };
+
+  const prevDoc = globalThis.document;
+  globalThis.document = { createElement: () => makeStubEl() };
+  try {
+    const container = makeStubEl();
+    const dock = createRacerCamDock(container);
+    const track = { name: "Stasi B", order: 0, discipline: "Wingfoil", color: "#ff7297" };
+
+    // Initial render at t=1000ms establishes the 250ms throttle bucket.
+    dock.render(
+      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 2, speedKt: 11, started: true, finished: false, didNotFinish: false }],
+      { enabled: true, nowMs: 1000, forceTelemetry: false },
+    );
+    const card = container.children[0];
+    assert.equal(card._telemetry.textContent, "#2 · 11kt");
+
+    // Within the same 250ms bucket (t=1050ms), speed-only jitter stays throttled during continuous playback.
+    dock.render(
+      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 2, speedKt: 13, started: true, finished: false, didNotFinish: false }],
+      { enabled: true, nowMs: 1050, forceTelemetry: false },
+    );
+    assert.equal(card._telemetry.textContent, "#2 · 11kt");
+
+    // Within the same bucket (t=1060ms), rank or finish state change MUST update immediately.
+    dock.render(
+      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 1, speedKt: 13, started: true, finished: true, didNotFinish: false }],
+      { enabled: true, nowMs: 1060, forceTelemetry: false },
+    );
+    assert.equal(card._telemetry.textContent, "#1 · Fin");
+
+    // Within the same bucket (t=1070ms), forceTelemetry (paused scrub) updates numeric speed immediately.
+    dock.render(
+      [{ key: "0:Stasi B", name: "Stasi B", track, rank: 1, speedKt: 7, started: true, finished: false, didNotFinish: false }],
+      { enabled: true, nowMs: 1070, forceTelemetry: true },
+    );
+    assert.equal(card._telemetry.textContent, "#1 · 7kt");
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
   }
 });

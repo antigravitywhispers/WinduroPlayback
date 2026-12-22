@@ -2424,6 +2424,7 @@ function updateRacerCams(precomputedEntries = null, nowMs = performance.now()) {
   racerCamDock.render(renderItems, {
     enabled: true,
     nowMs,
+    forceTelemetry: !playing,
     dotBackgroundFn: participantDotBackground,
     dotBorderFn: participantDotBorderColor,
     onTogglePin: toggleRacerCamPin,

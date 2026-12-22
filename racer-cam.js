@@ -851,7 +851,10 @@
       }
     }
 
-    function render(entries, { enabled = false, nowMs = 0, dotBackgroundFn, dotBorderFn, onTogglePin } = {}) {
+    function render(
+      entries,
+      { enabled = false, nowMs = 0, forceTelemetry = false, dotBackgroundFn, dotBorderFn, onTogglePin } = {},
+    ) {
       if (!containerEl) return;
       if (!enabled || !entries || entries.length === 0) {
         clear();
@@ -909,6 +912,7 @@
           card._lastReactionVariant = "";
           card._lastReactionLabel = "";
           card._lastTelemetry = "";
+          card._lastStatusSig = "";
           card._lastBob = "";
           card._lastEar = "";
           card._lastWave = "";
@@ -989,7 +993,11 @@
           card._spray.style.opacity = sprayVal;
         }
 
-        if (refreshTelemetry || !card._lastTelemetry) {
+        const statusSig = `${item.rank ?? ""}|${item.started ? 1 : 0}|${item.finished ? 1 : 0}|${item.didNotFinish ? 1 : 0}`;
+        const statusChanged = card._lastStatusSig !== statusSig;
+        if (statusChanged) card._lastStatusSig = statusSig;
+
+        if (forceTelemetry || refreshTelemetry || statusChanged || !card._lastTelemetry) {
           const rankPart = Number.isFinite(item.rank) ? `#${item.rank}` : "";
           let telText = "";
           if (item.didNotFinish) {
