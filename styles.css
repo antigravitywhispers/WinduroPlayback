@@ -665,6 +665,765 @@ button:disabled {
   font-size: 9px !important;
 }
 
+/* Racer Cam toggle & leaderboard spotlight pinning */
+.racer-cam-toggle {
+  margin: 2px 0 8px;
+}
+
+.map-area.has-racer-cam .leaderboard {
+  max-height: min(56vh, calc(100% - 210px));
+}
+
+.map-area.has-racer-cam .status {
+  max-width: min(440px, calc(100% - 486px));
+}
+
+.map-area.has-racer-cam .leaderboard-row {
+  cursor: pointer;
+  padding: 1px 4px;
+  margin: 0 -4px;
+  border-radius: 5px;
+  transition: background-color 140ms ease;
+}
+
+.map-area.has-racer-cam .leaderboard-row:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.map-area.has-racer-cam .leaderboard-row.leaderboard-row-pinned {
+  background: rgb(104 208 170 / 18%);
+}
+
+/* Kerbal Space Program-inspired Animal-Crossing Racer Cam dock */
+.racer-cam-dock {
+  position: absolute;
+  right: 14px;
+  bottom: 24px;
+  z-index: 435;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 7px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.racer-cam-dock[hidden] {
+  display: none;
+}
+
+.racer-cam-card {
+  --rc-bob-sec: 2.3s;
+  --rc-ear-sec: 1.8s;
+  --rc-wave-sec: 2.4s;
+
+  width: 108px;
+  padding: 3px 3px 4px;
+  border-radius: 10px;
+  border: 1px solid rgb(154 184 200 / 38%);
+  background: rgb(12 22 29 / 94%);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 50%);
+  contain: layout paint style;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.racer-cam-card:hover {
+  border-color: rgb(186 220 226 / 65%);
+}
+
+.racer-cam-card:focus-visible {
+  outline: 2px solid #73d5b1;
+  outline-offset: 2px;
+}
+
+.racer-cam-card[data-pinned="true"] {
+  border-color: rgb(104 208 170 / 78%);
+  box-shadow: 0 0 0 1px rgb(104 208 170 / 28%), 0 6px 18px rgb(0 0 0 / 50%);
+}
+
+.racer-cam-card[data-reaction="cheer"] {
+  border-color: rgb(118 238 184 / 92%);
+  box-shadow: 0 0 0 1px rgb(118 238 184 / 45%), 0 6px 22px rgb(46 196 138 / 38%);
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="frustrated"] {
+  border-color: rgb(255 130 112 / 90%);
+  box-shadow: 0 0 0 1px rgb(255 130 112 / 40%), 0 6px 22px rgb(225 76 64 / 34%);
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="sad"] {
+  border-color: rgb(134 194 242 / 90%);
+  box-shadow: 0 0 0 1px rgb(134 194 242 / 40%), 0 6px 22px rgb(74 134 196 / 34%);
+}
+
+.racer-cam-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 120 / 124;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 45%);
+}
+
+.rc-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rc-telemetry {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(7 15 22 / 76%);
+  color: #eef6fa;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.rc-reaction-pill {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+  animation: rc-pill-pop 240ms cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.rc-reaction-pill[hidden] {
+  display: none;
+}
+
+.racer-cam-card[data-reaction="cheer"] .rc-reaction-pill {
+  background: rgb(19 120 84 / 95%);
+  border: 1px solid #8cf5ca;
+  color: #f4fff9;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="frustrated"] .rc-reaction-pill {
+  background: rgb(156 42 40 / 95%);
+  border: 1px solid #ffa396;
+  color: #fff4f2;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="sad"] .rc-reaction-pill {
+  background: rgb(37 74 112 / 95%);
+  border: 1px solid #9bd4ff;
+  color: #f0f8ff;
+}
+
+.racer-cam-nameplate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 7%);
+  color: #e7f1f6;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.racer-cam-card[data-pinned="true"] .racer-cam-nameplate {
+  background: rgb(104 208 170 / 20%);
+  color: #e6fff5;
+}
+
+.racer-cam-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.racer-cam-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Portrait expression & animation layers */
+.racer-cam-card .rc-mouth,
+.racer-cam-card .rc-eye-arc,
+.racer-cam-card .rc-eye-sad-shine,
+.racer-cam-card .rc-tear,
+.racer-cam-card .rc-cheer-paw,
+.racer-cam-card .rc-fx {
+  display: none;
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-mouth-cheer,
+.racer-cam-card[data-mood="stoked"] .rc-mouth-stoked,
+.racer-cam-card[data-mood="happy"] .rc-mouth-happy,
+.racer-cam-card[data-mood="finished"] .rc-mouth-finished,
+.racer-cam-card[data-mood="chill"] .rc-mouth-chill,
+.racer-cam-card[data-mood="annoyed"] .rc-mouth-annoyed,
+.racer-cam-card[data-mood="frustrated"] .rc-mouth-frustrated,
+.racer-cam-card[data-mood="sad"] .rc-mouth-sad {
+  display: inline;
+}
+
+/* Joyful curved ^ ^ eyes when cheering or ripping */
+.racer-cam-card[data-mood="cheer"] .rc-eye-arc,
+.racer-cam-card[data-mood="stoked"] .rc-eye-arc {
+  display: inline;
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-eye-ball,
+.racer-cam-card[data-mood="cheer"] .rc-eye-glint,
+.racer-cam-card[data-mood="cheer"] .rc-eyelid,
+.racer-cam-card[data-mood="stoked"] .rc-eye-ball,
+.racer-cam-card[data-mood="stoked"] .rc-eye-glint,
+.racer-cam-card[data-mood="stoked"] .rc-eyelid {
+  opacity: 0;
+}
+
+/* Watery eyes & teardrop on sad mood / sad passed reaction */
+.racer-cam-card[data-mood="sad"] .rc-eye-sad-shine {
+  display: inline;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="sad"] .rc-tear {
+  display: inline;
+  animation: rc-tear-drop 1.25s ease-in infinite;
+}
+
+/* Eyes scaling by mood */
+.racer-cam-card .rc-eyes {
+  transform-box: view-box;
+  transform-origin: 60px 54px;
+  transition: transform 200ms ease;
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-eyes {
+  transform: scaleY(0.84);
+}
+
+.racer-cam-card[data-mood="sad"] .rc-eyes {
+  transform: translateY(1px) scaleY(0.92);
+}
+
+/* Rosy cheeks glow */
+.racer-cam-card .rc-cheeks ellipse {
+  opacity: 0.45;
+  transition: opacity 220ms ease;
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-cheeks ellipse,
+.racer-cam-card[data-mood="stoked"] .rc-cheeks ellipse {
+  opacity: 0.82;
+}
+
+.racer-cam-card[data-mood="sad"] .rc-cheeks ellipse {
+  opacity: 0.2;
+}
+
+/* Expressive eyebrow articulations */
+.racer-cam-card .rc-brow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 200ms ease;
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-brow-left,
+.racer-cam-card[data-mood="stoked"] .rc-brow-left {
+  transform: translateY(-2.8px) rotate(-10deg);
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-brow-right,
+.racer-cam-card[data-mood="stoked"] .rc-brow-right {
+  transform: translateY(-2.8px) rotate(10deg);
+}
+
+.racer-cam-card[data-mood="happy"] .rc-brow-left,
+.racer-cam-card[data-mood="finished"] .rc-brow-left {
+  transform: translateY(-1.2px) rotate(-4deg);
+}
+
+.racer-cam-card[data-mood="happy"] .rc-brow-right,
+.racer-cam-card[data-mood="finished"] .rc-brow-right {
+  transform: translateY(-1.2px) rotate(4deg);
+}
+
+.racer-cam-card[data-mood="annoyed"] .rc-brow-left {
+  transform: translateY(1.5px) rotate(11deg);
+}
+
+.racer-cam-card[data-mood="annoyed"] .rc-brow-right {
+  transform: translateY(1.5px) rotate(-11deg);
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-brow-left {
+  transform: translateY(2.4px) rotate(22deg);
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-brow-right {
+  transform: translateY(2.4px) rotate(-22deg);
+}
+
+.racer-cam-card[data-mood="sad"] .rc-brow-left {
+  transform: translateY(1.3px) rotate(-19deg);
+}
+
+.racer-cam-card[data-mood="sad"] .rc-brow-right {
+  transform: translateY(1.3px) rotate(19deg);
+}
+
+/* Natural staggered blinking */
+.racer-cam-card .rc-eyelid {
+  transform-box: fill-box;
+  transform-origin: top center;
+  transform: scaleY(0);
+  animation: rc-blink 4.6s ease-in-out infinite;
+}
+
+.racer-cam-card:nth-child(2n) .rc-eyelid {
+  animation-delay: 1.7s;
+}
+
+.racer-cam-card:nth-child(3n) .rc-eyelid {
+  animation-delay: 3.1s;
+}
+
+.racer-cam-card[data-mood="cheer"] .rc-eyelid,
+.racer-cam-card[data-mood="stoked"] .rc-eyelid {
+  animation: none;
+}
+
+/* Expressive critter ears */
+.racer-cam-card .rc-ear {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  transition: transform 220ms ease;
+}
+
+.racer-cam-card .rc-ear-left {
+  animation: rc-ear-flutter-l var(--rc-ear-sec) ease-in-out infinite alternate;
+}
+
+.racer-cam-card .rc-ear-right {
+  animation: rc-ear-flutter-r var(--rc-ear-sec) ease-in-out infinite alternate;
+}
+
+.racer-cam-card[data-reaction="cheer"] .rc-ear-left {
+  animation: rc-ear-cheer-l 0.42s ease-in-out infinite alternate;
+}
+
+.racer-cam-card[data-reaction="cheer"] .rc-ear-right {
+  animation: rc-ear-cheer-r 0.42s ease-in-out infinite alternate;
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-ear-left {
+  animation: none;
+  transform: rotate(-12deg);
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-ear-right {
+  animation: none;
+  transform: rotate(12deg);
+}
+
+.racer-cam-card[data-mood="sad"] .rc-ear-left {
+  animation: none;
+  transform: translateY(2px) rotate(-17deg);
+}
+
+.racer-cam-card[data-mood="sad"] .rc-ear-right {
+  animation: none;
+  transform: translateY(2px) rotate(17deg);
+}
+
+/* Rig bobbing, cheer bounce, and sad slump */
+.racer-cam-card .rc-rig {
+  transform-box: view-box;
+  transform-origin: 60px 118px;
+  animation: rc-bob var(--rc-bob-sec) ease-in-out infinite;
+}
+
+.racer-cam-card:nth-child(2n) .rc-rig {
+  animation-delay: -0.65s;
+}
+
+.racer-cam-card:nth-child(3n) .rc-rig {
+  animation-delay: -1.3s;
+}
+
+.racer-cam-card[data-reaction="cheer"] .rc-rig {
+  animation: rc-cheer-hop 0.56s ease-in-out infinite;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="sad"] .rc-rig {
+  animation: rc-sad-slump 1.45s ease-in-out infinite;
+}
+
+.racer-cam-card[data-reaction="cheer"] .rc-cheer-paw {
+  display: inline;
+  transform-box: view-box;
+  transform-origin: 90px 104px;
+  animation: rc-paw-wave 0.42s ease-in-out infinite alternate;
+}
+
+/* Head animations */
+.racer-cam-card .rc-head {
+  transform-box: view-box;
+  transform-origin: 60px 78px;
+}
+
+.racer-cam-card[data-mood="stoked"] .rc-head {
+  animation: rc-head-stoked 0.85s ease-in-out infinite alternate;
+}
+
+.racer-cam-card[data-mood="frustrated"] .rc-head {
+  animation: rc-head-shake 1.7s ease-in-out infinite;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="frustrated"] .rc-head {
+  animation: rc-head-shake-fast 0.58s ease-in-out infinite;
+}
+
+/* Water, horizon, and high-speed sea spray */
+.racer-cam-card .rc-horizon {
+  transform-box: view-box;
+  transform-origin: 60px 80px;
+  animation: rc-horizon-roll 3.8s ease-in-out infinite;
+}
+
+.racer-cam-card .rc-waves {
+  animation: rc-wave-scroll var(--rc-wave-sec) linear infinite;
+}
+
+.racer-cam-card .rc-spray {
+  animation: rc-spray-flash 0.52s linear infinite;
+}
+
+/* Animal-Crossing-style emote overlays */
+.racer-cam-card[data-reaction="cheer"] .rc-fx-cheer {
+  display: inline;
+}
+
+.racer-cam-card .rc-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-sparkle-twinkle 0.65s ease-in-out infinite alternate;
+}
+
+.racer-cam-card .rc-sparkle-2 {
+  animation-delay: 0.2s;
+}
+
+.racer-cam-card .rc-sparkle-3 {
+  animation-delay: 0.4s;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="frustrated"] .rc-fx-frustrated {
+  display: inline;
+}
+
+.racer-cam-card[data-mood="frustrated"]:not([data-reaction]) .rc-fx-frustrated {
+  display: inline;
+  opacity: 0.58;
+}
+
+.racer-cam-card .rc-puff-mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-mark-pulse 0.55s ease-in-out infinite alternate;
+}
+
+.racer-cam-card .rc-steam-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-steam-drift 1.05s ease-out infinite;
+}
+
+.racer-cam-card[data-reaction="passed"][data-reaction-variant="sad"] .rc-fx-sad {
+  display: inline;
+}
+
+.racer-cam-card[data-mood="sad"]:not([data-reaction]) .rc-fx-sad {
+  display: inline;
+  opacity: 0.68;
+}
+
+.racer-cam-card .rc-gloom-cloud {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rc-cloud-float 1.6s ease-in-out infinite alternate;
+}
+
+.racer-cam-card .rc-raindrop {
+  animation: rc-rain-fall 0.8s linear infinite;
+}
+
+@keyframes rc-pill-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.65);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+@keyframes rc-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-2.3px) rotate(1.1deg);
+  }
+}
+
+@keyframes rc-cheer-hop {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.6deg) scale(1);
+  }
+  45% {
+    transform: translateY(-6.5px) rotate(2.2deg) scale(1.03);
+  }
+  70% {
+    transform: translateY(-1.5px) rotate(-0.6deg) scale(0.99);
+  }
+}
+
+@keyframes rc-sad-slump {
+  0%, 100% {
+    transform: translateY(2.2px) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(4.4px) rotate(0.8deg);
+  }
+}
+
+@keyframes rc-paw-wave {
+  0% {
+    transform: rotate(-14deg);
+  }
+  100% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes rc-ear-flutter-l {
+  0% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes rc-ear-flutter-r {
+  0% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(-3.5deg);
+  }
+}
+
+@keyframes rc-ear-cheer-l {
+  0% {
+    transform: translateY(0px) rotate(-6deg);
+  }
+  100% {
+    transform: translateY(-2.5px) rotate(7deg);
+  }
+}
+
+@keyframes rc-ear-cheer-r {
+  0% {
+    transform: translateY(0px) rotate(6deg);
+  }
+  100% {
+    transform: translateY(-2.5px) rotate(-7deg);
+  }
+}
+
+@keyframes rc-head-stoked {
+  0% {
+    transform: translateY(0px) rotate(-1.8deg);
+  }
+  100% {
+    transform: translateY(-1.6px) rotate(2.1deg);
+  }
+}
+
+@keyframes rc-head-shake {
+  0%, 62%, 100% {
+    transform: rotate(0deg);
+  }
+  72% {
+    transform: rotate(-4deg);
+  }
+  84% {
+    transform: rotate(3.8deg);
+  }
+  93% {
+    transform: rotate(-2.2deg);
+  }
+}
+
+@keyframes rc-head-shake-fast {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-5.5deg);
+  }
+  75% {
+    transform: rotate(5.5deg);
+  }
+}
+
+@keyframes rc-horizon-roll {
+  0%, 100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+@keyframes rc-wave-scroll {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-30px);
+  }
+}
+
+@keyframes rc-blink {
+  0%, 92%, 100% {
+    transform: scaleY(0);
+  }
+  96% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes rc-sparkle-twinkle {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.72) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+
+@keyframes rc-mark-pulse {
+  0% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes rc-steam-drift {
+  0% {
+    opacity: 0;
+    transform: translate(4px, 3px) scale(0.65);
+  }
+  30% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-8px, -9px) scale(1.25);
+  }
+}
+
+@keyframes rc-cloud-float {
+  0% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes rc-rain-fall {
+  0% {
+    opacity: 0.25;
+    transform: translate(0px, -2px);
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.15;
+    transform: translate(-2px, 5px);
+  }
+}
+
+@keyframes rc-tear-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-1px) scale(0.75);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(1px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(11px) scale(0.85);
+  }
+}
+
+@keyframes rc-spray-flash {
+  0% {
+    transform: translate(4px, 0px);
+  }
+  100% {
+    transform: translate(-10px, 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .racer-cam-card .rc-rig,
+  .racer-cam-card .rc-head,
+  .racer-cam-card .rc-ear,
+  .racer-cam-card .rc-cheer-paw,
+  .racer-cam-card .rc-horizon,
+  .racer-cam-card .rc-waves,
+  .racer-cam-card .rc-eyelid,
+  .racer-cam-card .rc-sparkle,
+  .racer-cam-card .rc-puff-mark,
+  .racer-cam-card .rc-steam-puff,
+  .racer-cam-card .rc-gloom-cloud,
+  .racer-cam-card .rc-raindrop,
+  .racer-cam-card .rc-tear,
+  .racer-cam-card .rc-spray,
+  .racer-cam-card .rc-reaction-pill {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 760px) {
   .app {
     grid-template-columns: 1fr;
@@ -674,6 +1433,51 @@ button:disabled {
   .map-area,
   #map {
     min-height: 55vh;
+  }
+
+  .map-area.has-racer-cam .leaderboard {
+    max-height: calc(100% - 156px);
+  }
+
+  .map-area.has-racer-cam .status {
+    bottom: 142px;
+    max-width: calc(100% - 28px);
+  }
+
+  .racer-cam-dock {
+    right: 8px;
+    bottom: 22px;
+    gap: 5px;
+  }
+
+  .racer-cam-card {
+    width: 82px;
+    padding: 2px 2px 3px;
+    border-radius: 8px;
+  }
+
+  .rc-telemetry {
+    top: 3px;
+    right: 3px;
+    padding: 1px 3px;
+    font-size: 0.48rem;
+  }
+
+  .rc-reaction-pill {
+    bottom: 3px;
+    padding: 0 4px;
+    font-size: 0.5rem;
+  }
+
+  .racer-cam-nameplate {
+    gap: 3px;
+    padding: 1px 3px;
+    font-size: 0.56rem;
+  }
+
+  .racer-cam-dot {
+    width: 6px;
+    height: 6px;
   }
 
   .controls {

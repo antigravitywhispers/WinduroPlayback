@@ -33,6 +33,7 @@
             <p id="leaderboard-empty" class="leaderboard-empty" hidden>No visible participants.</p>
           </div>
         </aside>
+        <div id="racer-cam-dock" class="racer-cam-dock" aria-label="Racer closeup cameras" hidden></div>
         <div id="status" class="status" role="status" aria-live="polite">Loading race tracks…</div>
       </section>
 
@@ -69,6 +70,10 @@
             <button id="play-toggle" type="button" disabled>Play</button>
             <button id="reset" type="button" class="secondary" disabled>Reset</button>
           </div>
+          <label class="checkbox-row racer-cam-toggle" for="racer-cam-toggle">
+            <input id="racer-cam-toggle" type="checkbox" checked>
+            <span>Racer cam</span>
+          </label>
           <details id="advanced-settings" class="advanced-settings">
             <summary>Advanced settings</summary>
             <label class="checkbox-row" for="show-full-track">
@@ -177,6 +182,7 @@
     </main>
 
     <script src="./vendor/leaflet/leaflet.js"></script>
+    <script src="./racer-cam.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

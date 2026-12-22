@@ -58,6 +58,7 @@ L.tileLayer(TILE_URL, {
 const markerRenderer = L.svg({ pane: "markerPane" });
 
 const ui = {
+  mapArea: document.querySelector(".map-area"),
   eventDateControl: document.querySelector("#event-date-control"),
   eventDate: document.querySelector("#event-date"),
   racer: document.querySelector("#racer"),
@@ -66,6 +67,8 @@ const ui = {
   mode: document.querySelector("#time-mode"),
   play: document.querySelector("#play-toggle"),
   reset: document.querySelector("#reset"),
+  racerCamToggle: document.querySelector("#racer-cam-toggle"),
+  racerCamDock: document.querySelector("#racer-cam-dock"),
   showFullTrack: document.querySelector("#show-full-track"),
   pinNames: document.querySelector("#pin-names"),
   leaderboard: document.querySelector("#leaderboard"),
@@ -114,6 +117,109 @@ let pendingSyncLinePoints = [];
 let syncLineStartMarker = null;
 let syncLinePreviewMarker = null;
 let pendingSyncLinePreviewPoint = null;
+
+const RACER_CAM_STORAGE_KEY = "winduro:racerCam";
+const racerCamApi = typeof window !== "undefined" ? window.WinduroRacerCam ?? null : null;
+const racerCamDock =
+  racerCamApi && ui.racerCamDock ? racerCamApi.createRacerCamDock(ui.racerCamDock) : null;
+const rankReactionTracker = racerCamApi ? racerCamApi.createRankReactionTracker() : null;
+const pinnedCamRacers = new Set();
+let racerCamEnabled = readRacerCamPreference();
+let racerCamExpiryTimer = 0;
+
+function readRacerCamPreference() {
+  try {
+    const saved = window.localStorage?.getItem(RACER_CAM_STORAGE_KEY);
+    if (saved === "0" || saved === "false") return false;
+    if (saved === "1" || saved === "true") return true;
+  } catch {
+    // Ignore storage access restrictions (e.g., private browsing).
+  }
+  return true;
+}
+
+function writeRacerCamPreference(enabled) {
+  try {
+    window.localStorage?.setItem(RACER_CAM_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {
+    // Ignore storage access restrictions.
+  }
+}
+
+function getMaxRacerCamCards() {
+  const mapWidth = ui.mapArea?.clientWidth || window.innerWidth;
+  if (window.innerWidth <= 760) {
+    return mapWidth < 290 ? 2 : 3;
+  }
+  if (mapWidth < 740) return 3;
+  return 4;
+}
+
+function clearRacerCamExpiryTimer() {
+  if (racerCamExpiryTimer) {
+    clearTimeout(racerCamExpiryTimer);
+    racerCamExpiryTimer = 0;
+  }
+}
+
+function resetRacerCamReactions() {
+  clearRacerCamExpiryTimer();
+  rankReactionTracker?.reset();
+}
+
+function syncLeaderboardPinClasses() {
+  if (!ui.leaderboardList) return;
+  for (const row of ui.leaderboardList.children) {
+    const name = row.dataset.participant;
+    const isPinned = racerCamEnabled && pinnedCamRacers.has(name);
+    row.classList.toggle("leaderboard-row-pinned", isPinned);
+    if (racerCamEnabled) {
+      row.title = isPinned
+        ? `${name} — Pinned to Racer Cam (click to unpin)`
+        : `${name} — Click to pin to Racer Cam`;
+    } else {
+      row.removeAttribute("title");
+    }
+  }
+}
+
+function toggleRacerCamPin(racerName) {
+  if (!racerCamEnabled || !racerName) return;
+  if (pinnedCamRacers.has(racerName)) {
+    pinnedCamRacers.delete(racerName);
+  } else {
+    const maxCards = getMaxRacerCamCards();
+    if (pinnedCamRacers.size >= maxCards) {
+      const oldest = pinnedCamRacers.values().next().value;
+      if (oldest !== undefined) pinnedCamRacers.delete(oldest);
+    }
+    pinnedCamRacers.add(racerName);
+  }
+  syncLeaderboardPinClasses();
+  updateRacerCams();
+}
+
+function setRacerCamEnabled(enabled, persist = true) {
+  racerCamEnabled = Boolean(enabled) && Boolean(racerCamDock);
+  if (ui.racerCamToggle) ui.racerCamToggle.checked = racerCamEnabled;
+  if (persist) writeRacerCamPreference(racerCamEnabled);
+  if (!racerCamEnabled) {
+    resetRacerCamReactions();
+    racerCamDock?.clear();
+    ui.mapArea?.classList.remove("has-racer-cam");
+    syncLeaderboardPinClasses();
+    return;
+  }
+  resetRacerCamReactions();
+  syncLeaderboardPinClasses();
+  updateRacerCams();
+}
+
+if (ui.racerCamToggle) {
+  ui.racerCamToggle.checked = racerCamEnabled;
+  ui.racerCamToggle.disabled = !racerCamDock;
+}
+ui.mapArea?.classList.toggle("has-racer-cam", racerCamEnabled && Boolean(racerCamDock));
 
 function lonToMercatorX(lon) {
   return (lon + 180) / 360;
@@ -1614,6 +1720,7 @@ function setSyncLine(line, resetRelativeTimeline = false) {
   if (resetRelativeTimeline && mode === "relative") {
     pause();
     currentTime = 0;
+    resetRacerCamReactions();
     refreshTimeline();
   }
   updateShareUrl();
@@ -1763,6 +1870,8 @@ function trackCard(track) {
   visibility.setAttribute("aria-label", `Show ${track.name} on map`);
   visibility.addEventListener("change", () => {
     track.visible = visibility.checked;
+    if (!track.visible) pinnedCamRacers.delete(track.name);
+    resetRacerCamReactions();
     syncTrackVisibility(track, true);
     updateDisciplineFilterButtons();
     fitVisibleTracks();
@@ -2112,6 +2221,9 @@ function createLeaderboardRow(track) {
   row.append(place, name, completion, color);
   row._place = place;
   row._completion = completion;
+  row.addEventListener("click", () => {
+    if (racerCamEnabled) toggleRacerCamPin(track.name);
+  });
   return row;
 }
 
@@ -2168,15 +2280,7 @@ function leaderboardStatesEqual(previous, nextMode, nextEmptyMessage, ranking) {
   return true;
 }
 
-function updateLeaderboard(animate = true) {
-  const wasHidden = ui.leaderboard.hidden;
-  ui.leaderboard.hidden = false;
-  if (ui.leaderboardContent.hidden) {
-    leaderboardDirty = true;
-    return;
-  }
-  leaderboardDirty = false;
-
+function computeLiveRanking() {
   const entries = [];
   for (let i = 0; i < tracks.length; i += 1) {
     const track = tracks[i];
@@ -2226,6 +2330,125 @@ function updateLeaderboard(animate = true) {
   };
 
   entries.sort(mode === "absolute" ? compareResult : compareProgress);
+  return entries;
+}
+
+function updateRacerCams(precomputedEntries = null, nowMs = performance.now()) {
+  if (!racerCamDock || !racerCamApi || !rankReactionTracker) return;
+  if (!racerCamEnabled) {
+    racerCamDock.clear();
+    ui.mapArea?.classList.remove("has-racer-cam");
+    return;
+  }
+
+  const ranked = precomputedEntries ?? computeLiveRanking();
+  let sourceItems = ranked.map((entry, idx) => ({
+    name: entry.track.name,
+    rank: idx + 1,
+    finished: entry.finished,
+    didNotFinish: entry.didNotFinish,
+    track: entry.track,
+    speedKt: NaN,
+  }));
+
+  // Fallback when only unverified/unranked tracks are visible so the dock still renders their critters.
+  if (sourceItems.length === 0) {
+    sourceItems = tracks
+      .filter((track) => track.visible && !track.error && track.pointCount > 0)
+      .map((track) => ({
+        name: track.name,
+        rank: null,
+        finished: false,
+        didNotFinish: false,
+        track,
+        speedKt: NaN,
+      }));
+  }
+
+  if (sourceItems.length === 0) {
+    racerCamDock.clear();
+    ui.mapArea?.classList.remove("has-racer-cam");
+    return;
+  }
+
+  const maxCards = getMaxRacerCamCards();
+  const selectedDock = racerCamApi.selectDockEntries(sourceItems, pinnedCamRacers, maxCards);
+  const visibleNames = new Set(selectedDock.map((item) => item.name));
+
+  // Compute live GPS speed only for the 3-4 visible dock critters (O(1) each).
+  for (const item of selectedDock) {
+    const idx = item.track.renderState?.index ?? 0;
+    item.speedKt = item.track.renderState?.started
+      ? racerCamApi.computeTrackSpeedKnots(item.track, idx, distanceMetersCoords)
+      : 0;
+  }
+
+  if (ranked.length > 0) {
+    rankReactionTracker.update({
+      entries: sourceItems,
+      visibleNames,
+      playing,
+      mode,
+      currentTime,
+      nowMs,
+    });
+  } else {
+    rankReactionTracker.reset();
+  }
+
+  const isRacerView = viewSelection?.kind === "racer";
+  const racerViewSpeciesKey = isRacerView ? viewSelection.id.replace(/_/g, " ") : null;
+
+  let latestExpiryMs = 0;
+  const renderItems = selectedDock.map((item) => {
+    const reaction = rankReactionTracker.getReaction(item.name, nowMs);
+    if (reaction && reaction.expiresAtMs > latestExpiryMs) {
+      latestExpiryMs = reaction.expiresAtMs;
+    }
+    return {
+      key: `${item.track.order}:${item.name}`,
+      name: item.name,
+      speciesKey: racerViewSpeciesKey || item.name,
+      track: item.track,
+      rank: item.rank,
+      speedKt: item.speedKt,
+      started: Boolean(item.track.renderState?.started),
+      finished: item.finished,
+      didNotFinish: item.didNotFinish,
+      pinned: pinnedCamRacers.has(item.name),
+      reaction,
+    };
+  });
+
+  ui.mapArea?.classList.add("has-racer-cam");
+  racerCamDock.render(renderItems, {
+    enabled: true,
+    nowMs,
+    dotBackgroundFn: participantDotBackground,
+    dotBorderFn: participantDotBorderColor,
+    onTogglePin: toggleRacerCamPin,
+  });
+
+  // If paused while a reaction (e.g., finish cheer) is showing, schedule one clean expiry refresh.
+  clearRacerCamExpiryTimer();
+  if (!playing && latestExpiryMs > nowMs) {
+    racerCamExpiryTimer = setTimeout(() => {
+      racerCamExpiryTimer = 0;
+      updateRacerCams();
+    }, Math.ceil(latestExpiryMs - nowMs) + 40);
+  }
+}
+
+function updateLeaderboard(animate = true, precomputedEntries = null) {
+  const wasHidden = ui.leaderboard.hidden;
+  ui.leaderboard.hidden = false;
+  if (ui.leaderboardContent.hidden) {
+    leaderboardDirty = true;
+    return;
+  }
+  leaderboardDirty = false;
+
+  const entries = precomputedEntries ?? computeLiveRanking();
 
   const emptyMessage = tracks.some((track) => track.visible && !track.completionCalculated)
     ? "Unverified routes are excluded from the leaderboard."
@@ -2276,6 +2499,7 @@ function updateLeaderboard(animate = true) {
     return row;
   });
   ui.leaderboardList.replaceChildren(...rows);
+  syncLeaderboardPinClasses();
   ui.leaderboardEmpty.hidden = entries.length > 0;
   ui.leaderboardEmpty.textContent = emptyMessage;
   if (animate) animateLeaderboardRows(rows, previousPositions);
@@ -2364,7 +2588,13 @@ function updateMap(force = false) {
   if (progressDirty) {
     progressTrackLayer.redraw();
   }
-  updateLeaderboard(true);
+  if (!ui.leaderboardContent.hidden || racerCamEnabled) {
+    const ranking = computeLiveRanking();
+    updateLeaderboard(true, ranking);
+    if (racerCamEnabled) updateRacerCams(ranking);
+  } else {
+    updateLeaderboard(true);
+  }
 }
 
 function updateClock(force = false) {
@@ -2462,6 +2692,7 @@ function pause() {
   frameId = 0;
   lastFrameAt = null;
   ui.play.textContent = "Play";
+  if (racerCamEnabled) updateRacerCams();
 }
 
 function animate(now) {
@@ -2639,9 +2870,11 @@ function toggleDisciplineVisibility(discipline) {
   const visible = !disciplineTracks.every((track) => track.visible);
   for (const track of disciplineTracks) {
     track.visible = visible;
+    if (!visible) pinnedCamRacers.delete(track.name);
     track.cardVisibility.checked = visible;
     syncTrackVisibility(track, true);
   }
+  resetRacerCamReactions();
   updateDisciplineFilterButtons();
   fitVisibleTracks();
   refreshTimeline();
@@ -2669,6 +2902,14 @@ function fitVisibleTracks() {
 }
 
 ui.play.addEventListener("click", startPause);
+if (ui.racerCamToggle) {
+  ui.racerCamToggle.addEventListener("change", () => {
+    setRacerCamEnabled(ui.racerCamToggle.checked, true);
+  });
+}
+window.addEventListener("resize", () => {
+  if (racerCamEnabled && tracks.length > 0) updateRacerCams();
+});
 ui.drawSyncLine.addEventListener("click", toggleSyncLineDrawing);
 ui.disciplineFilters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-discipline]");
@@ -2706,6 +2947,7 @@ ui.leaderboardCollapse.addEventListener("click", () => {
 });
 ui.gpsSpikeCorrection.addEventListener("change", () => {
   pause();
+  resetRacerCamReactions();
   for (const track of tracks) {
     configureGpsSpikeCorrection(track, ui.gpsSpikeCorrection.checked, false);
     setTrackSyncPoint(track, syncLine);
@@ -2715,11 +2957,13 @@ ui.gpsSpikeCorrection.addEventListener("change", () => {
 });
 ui.reset.addEventListener("click", () => {
   pause();
+  resetRacerCamReactions();
   currentTime = mode === "relative" ? 0 : rangeStart;
   updateClock(true);
   updateMap(true);
 });
 ui.seek.addEventListener("input", () => {
+  resetRacerCamReactions();
   currentTime = Math.min(rangeEnd, Math.max(rangeStart, rangeStart + Number(ui.seek.value)));
   updateClock(true);
   updateMap(true);
@@ -2728,6 +2972,7 @@ ui.speed.addEventListener("input", setSpeedLabel);
 ui.mode.addEventListener("change", () => {
   const progress = rangeEnd > rangeStart ? (currentTime - rangeStart) / (rangeEnd - rangeStart) : 0;
   mode = ui.mode.value;
+  resetRacerCamReactions();
   updateSyncLineControls();
   const bounds = getTimelineBounds();
   if (bounds) currentTime = bounds.start + progress * (bounds.end - bounds.start);

@@ -12,6 +12,7 @@ SITE_DIR = ROOT / "_site"
 STAGE_ENTRIES = [
     "index.html",
     "app.js",
+    "racer-cam.js",
     "styles.css",
     "colors.js",
     "_headers",
