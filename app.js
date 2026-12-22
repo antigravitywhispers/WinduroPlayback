@@ -1299,27 +1299,53 @@ function createTwoCenterContext(trackList, line) {
     lon: longitudeTotal / totalCount,
   };
   const metersPerLongitude = 111_320 * Math.cos(origin.lat * DEG_TO_RAD);
-  let centerX = 0;
-  let centerY = 0;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
 
+  const trackStats = [];
   for (const track of trackList) {
     if (track.error || track.pointCount === 0) continue;
     const lat = track.lat;
     const lon = track.lon;
     const count = track.pointCount;
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
     for (let i = 0; i < count; i += 1) {
       const x = (lon[i] - origin.lon) * metersPerLongitude;
       const y = (lat[i] - origin.lat) * 111_132;
-      centerX += x;
-      centerY += y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
     }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    let winding = 0;
+    if (count >= 2) {
+      let prevAngle = Math.atan2(
+        (lat[0] - origin.lat) * 111_132 - cy,
+        (lon[0] - origin.lon) * metersPerLongitude - cx,
+      );
+      for (let i = 1; i < count; i += 1) {
+        const nextAngle = Math.atan2(
+          (lat[i] - origin.lat) * 111_132 - cy,
+          (lon[i] - origin.lon) * metersPerLongitude - cx,
+        );
+        winding += wrapSignedRadians(nextAngle - prevAngle);
+        prevAngle = nextAngle;
+      }
+    }
+    trackStats.push({ minY, maxY, cx, winding });
   }
-  centerX /= totalCount;
-  centerY /= totalCount;
+  if (trackStats.length === 0) return null;
+
+  // Prefer full-loop tracks and medians so outlier or partial DNF tracks cannot drag a center outside the island.
+  const loopingStats = trackStats.filter((item) => Math.abs(item.winding) >= 1.5 * Math.PI);
+  const referenceStats = loopingStats.length > 0 ? loopingStats : trackStats;
+  const minY = medianValue(referenceStats.map((item) => item.minY));
+  const maxY = medianValue(referenceStats.map((item) => item.maxY));
+  const centerX = medianValue(referenceStats.map((item) => item.cx));
+  const centerY = (minY + maxY) / 2;
   const quarterSpan = (maxY - minY) / 4;
   const centers = [
     { x: centerX, y: centerY - quarterSpan },
@@ -1329,29 +1355,8 @@ function createTwoCenterContext(trackList, line) {
     x: ((line.start.lon + line.end.lon) / 2 - origin.lon) * metersPerLongitude,
     y: ((line.start.lat + line.end.lat) / 2 - origin.lat) * 111_132,
   };
-  const primaryCenter = centers[0];
   let aggregateWinding = 0;
-  for (const track of trackList) {
-    if (track.error || track.pointCount < 2) continue;
-    const lat = track.lat;
-    const lon = track.lon;
-    const count = track.pointCount;
-    let prevAngle = Math.atan2(
-      (lat[0] - origin.lat) * 111_132 - primaryCenter.y,
-      (lon[0] - origin.lon) * metersPerLongitude - primaryCenter.x,
-    );
-    for (let i = 1; i < count; i += 1) {
-      const nextAngle = Math.atan2(
-        (lat[i] - origin.lat) * 111_132 - primaryCenter.y,
-        (lon[i] - origin.lon) * metersPerLongitude - primaryCenter.x,
-      );
-      aggregateWinding += Math.atan2(
-        Math.sin(nextAngle - prevAngle),
-        Math.cos(nextAngle - prevAngle),
-      );
-      prevAngle = nextAngle;
-    }
-  }
+  for (const item of referenceStats) aggregateWinding += item.winding;
   return {
     origin,
     metersPerLongitude,
@@ -1361,6 +1366,16 @@ function createTwoCenterContext(trackList, line) {
       startAngle: Math.atan2(gateCenter.y - point.y, gateCenter.x - point.x),
     })),
   };
+}
+
+function medianValue(values) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function wrapSignedRadians(radians) {
+  return Math.atan2(Math.sin(radians), Math.cos(radians));
 }
 
 function getTwoCenterAngles(lat, lon, context, direction = context.direction ?? 1) {
@@ -1393,55 +1408,65 @@ function buildTrackCourseProgress(track, context) {
     }
   }
 
-  // Detect per-track winding sign (supports mixed CW/CCW tracks in single-racer history views).
   const c0 = context.centers[0];
+  const c1 = context.centers[1];
+  const originLat = context.origin.lat;
+  const originLon = context.origin.lon;
+  const mpl = context.metersPerLongitude;
+  const rawAngleAt = (index, center) =>
+    Math.atan2(
+      (lat[index] - originLat) * 111_132 - center.y,
+      (lon[index] - originLon) * mpl - center.x,
+    );
+
+  // Detect per-track winding sign (supports mixed CW/CCW tracks in single-racer history views).
   let trackWinding = 0;
   if (syncIndex < count - 1) {
-    let prevAngle = Math.atan2(
-      (lat[syncIndex] - context.origin.lat) * 111_132 - c0.y,
-      (lon[syncIndex] - context.origin.lon) * context.metersPerLongitude - c0.x,
-    );
+    let prevAngle = rawAngleAt(syncIndex, c0);
     for (let i = syncIndex + 1; i < count; i += 1) {
-      const nextAngle = Math.atan2(
-        (lat[i] - context.origin.lat) * 111_132 - c0.y,
-        (lon[i] - context.origin.lon) * context.metersPerLongitude - c0.x,
-      );
-      trackWinding += Math.atan2(
-        Math.sin(nextAngle - prevAngle),
-        Math.cos(nextAngle - prevAngle),
-      );
+      const nextAngle = rawAngleAt(i, c0);
+      trackWinding += wrapSignedRadians(nextAngle - prevAngle);
       prevAngle = nextAngle;
     }
   }
   const direction = Math.abs(trackWinding) >= Math.PI / 2 ? (trackWinding < 0 ? -1 : 1) : (context.direction ?? 1);
 
-  // 3-phase unwrap (0 = start zone, 1 = mid-course, 2 = finish approach) eliminates start/finish
-  // modulo-1 branch-cut cliffs while preserving exact mid-course (a0 + a1) / 2 averaging.
+  // Continuous angle unwrapping around both centers, anchored near 0 at syncIndex, eliminates
+  // start/finish wrap cliffs and prevents turnaround DNFs from wrapping to ~1.0.
   const progress = new Float64Array(count);
-  let phase = 0;
-  for (let i = syncIndex; i < count; i += 1) {
-    const [a0, a1] = getTwoCenterAngles(lat[i], lon[i], context, direction);
-    if (phase === 0) {
-      if (a0 >= 0.12 && a0 <= 0.72 && a1 >= 0.12 && a1 <= 0.72) phase = 1;
-    } else if (phase === 1) {
-      if (a0 >= 0.62 && a1 >= 0.62) phase = 2;
-    }
-    let p0 = a0;
-    let p1 = a1;
-    if (phase === 0) {
-      if (p0 > 0.75) p0 -= 1;
-      if (p1 > 0.75) p1 -= 1;
-    } else if (phase === 2) {
-      if (p0 < 0.35) p0 += 1;
-      if (p1 < 0.35) p1 += 1;
-    }
-    progress[i] = (p0 + p1) / 2;
+  const tau = 2 * Math.PI;
+  const startRaw0 = rawAngleAt(syncIndex, c0);
+  const startRaw1 = rawAngleAt(syncIndex, c1);
+  const startU0 = wrapSignedRadians(direction * (startRaw0 - c0.startAngle)) / tau;
+  const startU1 = wrapSignedRadians(direction * (startRaw1 - c1.startAngle)) / tau;
+  progress[syncIndex] = (startU0 + startU1) / 2;
+
+  let prevRaw0 = startRaw0;
+  let prevRaw1 = startRaw1;
+  let u0 = startU0;
+  let u1 = startU1;
+  for (let i = syncIndex + 1; i < count; i += 1) {
+    const raw0 = rawAngleAt(i, c0);
+    const raw1 = rawAngleAt(i, c1);
+    u0 += (direction * wrapSignedRadians(raw0 - prevRaw0)) / tau;
+    u1 += (direction * wrapSignedRadians(raw1 - prevRaw1)) / tau;
+    prevRaw0 = raw0;
+    prevRaw1 = raw1;
+    progress[i] = (u0 + u1) / 2;
   }
+
+  prevRaw0 = startRaw0;
+  prevRaw1 = startRaw1;
+  u0 = startU0;
+  u1 = startU1;
   for (let i = syncIndex - 1; i >= 0; i -= 1) {
-    const [a0, a1] = getTwoCenterAngles(lat[i], lon[i], context, direction);
-    const p0 = a0 > 0.5 ? a0 - 1 : a0;
-    const p1 = a1 > 0.5 ? a1 - 1 : a1;
-    progress[i] = (p0 + p1) / 2;
+    const raw0 = rawAngleAt(i, c0);
+    const raw1 = rawAngleAt(i, c1);
+    u0 += (direction * wrapSignedRadians(raw0 - prevRaw0)) / tau;
+    u1 += (direction * wrapSignedRadians(raw1 - prevRaw1)) / tau;
+    prevRaw0 = raw0;
+    prevRaw1 = raw1;
+    progress[i] = (u0 + u1) / 2;
   }
   track.courseProgress = progress;
 }

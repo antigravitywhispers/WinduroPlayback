@@ -54,11 +54,16 @@ Each manifest contains participant details, gear, timing estimates, track colors
 - Before submitting, run:
 
   ```powershell
-  python scripts/update_tracks.py
-  python scripts/validate_tracks.py
+  python scripts/build_site.py
+  python scripts/run_tests.py
   ```
 
-Route validation is strict by default. Use `--non-strict` to inspect route findings without failing on them; manifest and GPX errors still fail validation. Pull requests regenerate artifacts and run strict validation. Deployment runs `python scripts/build_site.py` to regenerate, validate, and stage `_site/` before publishing.
+  `scripts/run_tests.py` runs:
+  - Python route-audit and binary-bundle unit tests (`tests/test_route_audit.py`, `tests/test_track_bundles.py`)
+  - Node Racer Cam unit tests and real-dataset boundary-crossing continuity invariants across all dated events and multi-event racer views (`tests/test_racer_cam.mjs`, `tests/test_course_progress.mjs`)
+  - Headless Firefox end-to-end lifecycle checkpoints across pre-start, mid-course, final-approach/finish, DNF, clockwise/mixed-direction views, and desktop/ultrawide/mobile viewports (`tests/e2e_lifecycle_firefox.py`; pass `--skip-e2e` for fast unit-only checks or `--url <URL>` to check a live deployment)
+
+Route validation is strict by default. Use `--non-strict` to inspect route findings without failing on them; manifest and GPX errors still fail validation. Pull requests and pushes to `main` regenerate artifacts, run strict validation, and execute the full test suite. Deployment runs `python scripts/build_site.py` to regenerate, validate, and stage `_site/` before publishing.
 
 ## Map and data
 
