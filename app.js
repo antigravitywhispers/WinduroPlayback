@@ -1329,9 +1329,33 @@ function createTwoCenterContext(trackList, line) {
     x: ((line.start.lon + line.end.lon) / 2 - origin.lon) * metersPerLongitude,
     y: ((line.start.lat + line.end.lat) / 2 - origin.lat) * 111_132,
   };
+  const primaryCenter = centers[0];
+  let aggregateWinding = 0;
+  for (const track of trackList) {
+    if (track.error || track.pointCount < 2) continue;
+    const lat = track.lat;
+    const lon = track.lon;
+    const count = track.pointCount;
+    let prevAngle = Math.atan2(
+      (lat[0] - origin.lat) * 111_132 - primaryCenter.y,
+      (lon[0] - origin.lon) * metersPerLongitude - primaryCenter.x,
+    );
+    for (let i = 1; i < count; i += 1) {
+      const nextAngle = Math.atan2(
+        (lat[i] - origin.lat) * 111_132 - primaryCenter.y,
+        (lon[i] - origin.lon) * metersPerLongitude - primaryCenter.x,
+      );
+      aggregateWinding += Math.atan2(
+        Math.sin(nextAngle - prevAngle),
+        Math.cos(nextAngle - prevAngle),
+      );
+      prevAngle = nextAngle;
+    }
+  }
   return {
     origin,
     metersPerLongitude,
+    direction: aggregateWinding < 0 ? -1 : 1,
     centers: centers.map((point) => ({
       ...point,
       startAngle: Math.atan2(gateCenter.y - point.y, gateCenter.x - point.x),
@@ -1339,14 +1363,87 @@ function createTwoCenterContext(trackList, line) {
   };
 }
 
-function getTwoCenterProgress(lat, lon, context) {
+function getTwoCenterAngles(lat, lon, context, direction = context.direction ?? 1) {
   const x = (lon - context.origin.lon) * context.metersPerLongitude;
   const y = (lat - context.origin.lat) * 111_132;
   const c0 = context.centers[0];
   const c1 = context.centers[1];
-  const a0 = (((Math.atan2(y - c0.y, x - c0.x) - c0.startAngle) / (2 * Math.PI)) % 1 + 1) % 1;
-  const a1 = (((Math.atan2(y - c1.y, x - c1.x) - c1.startAngle) / (2 * Math.PI)) % 1 + 1) % 1;
+  const a0 = (((direction * (Math.atan2(y - c0.y, x - c0.x) - c0.startAngle)) / (2 * Math.PI)) % 1 + 1) % 1;
+  const a1 = (((direction * (Math.atan2(y - c1.y, x - c1.x) - c1.startAngle)) / (2 * Math.PI)) % 1 + 1) % 1;
+  return [a0, a1];
+}
+
+function getTwoCenterProgress(lat, lon, context, direction = context.direction ?? 1) {
+  const [a0, a1] = getTwoCenterAngles(lat, lon, context, direction);
   return (a0 + a1) / 2;
+}
+
+function buildTrackCourseProgress(track, context) {
+  if (!context || !track || track.error || track.pointCount === 0 || !track.lat || !track.lon) {
+    if (track) track.courseProgress = null;
+    return;
+  }
+  const count = track.pointCount;
+  const lat = track.lat;
+  const lon = track.lon;
+  let syncIndex = 0;
+  if (track.elapsed && Number.isFinite(track.syncElapsed)) {
+    while (syncIndex < count - 1 && track.elapsed[syncIndex] < track.syncElapsed) {
+      syncIndex += 1;
+    }
+  }
+
+  // Detect per-track winding sign (supports mixed CW/CCW tracks in single-racer history views).
+  const c0 = context.centers[0];
+  let trackWinding = 0;
+  if (syncIndex < count - 1) {
+    let prevAngle = Math.atan2(
+      (lat[syncIndex] - context.origin.lat) * 111_132 - c0.y,
+      (lon[syncIndex] - context.origin.lon) * context.metersPerLongitude - c0.x,
+    );
+    for (let i = syncIndex + 1; i < count; i += 1) {
+      const nextAngle = Math.atan2(
+        (lat[i] - context.origin.lat) * 111_132 - c0.y,
+        (lon[i] - context.origin.lon) * context.metersPerLongitude - c0.x,
+      );
+      trackWinding += Math.atan2(
+        Math.sin(nextAngle - prevAngle),
+        Math.cos(nextAngle - prevAngle),
+      );
+      prevAngle = nextAngle;
+    }
+  }
+  const direction = Math.abs(trackWinding) >= Math.PI / 2 ? (trackWinding < 0 ? -1 : 1) : (context.direction ?? 1);
+
+  // 3-phase unwrap (0 = start zone, 1 = mid-course, 2 = finish approach) eliminates start/finish
+  // modulo-1 branch-cut cliffs while preserving exact mid-course (a0 + a1) / 2 averaging.
+  const progress = new Float64Array(count);
+  let phase = 0;
+  for (let i = syncIndex; i < count; i += 1) {
+    const [a0, a1] = getTwoCenterAngles(lat[i], lon[i], context, direction);
+    if (phase === 0) {
+      if (a0 >= 0.12 && a0 <= 0.72 && a1 >= 0.12 && a1 <= 0.72) phase = 1;
+    } else if (phase === 1) {
+      if (a0 >= 0.62 && a1 >= 0.62) phase = 2;
+    }
+    let p0 = a0;
+    let p1 = a1;
+    if (phase === 0) {
+      if (p0 > 0.75) p0 -= 1;
+      if (p1 > 0.75) p1 -= 1;
+    } else if (phase === 2) {
+      if (p0 < 0.35) p0 += 1;
+      if (p1 < 0.35) p1 += 1;
+    }
+    progress[i] = (p0 + p1) / 2;
+  }
+  for (let i = syncIndex - 1; i >= 0; i -= 1) {
+    const [a0, a1] = getTwoCenterAngles(lat[i], lon[i], context, direction);
+    const p0 = a0 > 0.5 ? a0 - 1 : a0;
+    const p1 = a1 > 0.5 ? a1 - 1 : a1;
+    progress[i] = (p0 + p1) / 2;
+  }
+  track.courseProgress = progress;
 }
 
 function copySyncLine(line) {
@@ -1639,11 +1736,15 @@ function setTrackSyncPoint(track, line) {
   if (!track.timingReady || track.error || track.pointCount === 0) {
     track.syncElapsed = null;
     track.relativePlaybackUnavailable = true;
+    track.courseProgress = null;
     return;
   }
   const syncElapsed = getTrackSyncElapsed(track, line);
   track.syncElapsed = Number.isFinite(syncElapsed) ? syncElapsed : null;
   track.relativePlaybackUnavailable = track.syncElapsed === null;
+  if (triangulationContext) {
+    buildTrackCourseProgress(track, triangulationContext);
+  }
 }
 
 function calculateTrackCompletion(track, line) {
@@ -2199,6 +2300,7 @@ function findPosition(track, time) {
 
   if (time < firstTime) {
     out.index = 0;
+    out.fraction = 0;
     out.lat = track.lat[0];
     out.lon = track.lon[0];
     out.mx = track.mx[0];
@@ -2208,6 +2310,7 @@ function findPosition(track, time) {
   }
   if (time >= lastTime) {
     out.index = last;
+    out.fraction = 0;
     out.lat = track.lat[last];
     out.lon = track.lon[last];
     out.mx = track.mx[last];
@@ -2252,6 +2355,7 @@ function findPosition(track, time) {
   const mx0 = track.mx[low];
   const my0 = track.my[low];
   out.index = low;
+  out.fraction = fraction;
   out.started = true;
   out.lat = lat0 + (track.lat[high] - lat0) * fraction;
   out.lon = lon0 + (track.lon[high] - lon0) * fraction;
@@ -2352,12 +2456,21 @@ function computeLiveRanking() {
     const trackEndTime = pointTime(track, track.pointCount - 1, mode);
     const raceStartTime = mode === "relative" ? 0 : track.completionStartTime;
     const render = track.renderState;
+    let progress = 0;
+    if (mode === "relative" && currentTime >= raceStartTime && triangulationContext) {
+      const courseProgress = track.courseProgress;
+      if (courseProgress && courseProgress.length === track.pointCount) {
+        const idx = render.index;
+        const p0 = courseProgress[idx];
+        const p1 = idx + 1 < courseProgress.length ? courseProgress[idx + 1] : p0;
+        progress = p0 + (p1 - p0) * (render.fraction || 0);
+      } else {
+        progress = getTwoCenterProgress(render.tipLat, render.tipLon, triangulationContext);
+      }
+    }
     entries.push({
       track,
-      progress:
-        mode === "relative" && currentTime >= raceStartTime && triangulationContext
-          ? getTwoCenterProgress(render.tipLat, render.tipLon, triangulationContext)
-          : 0,
+      progress,
       finished: track.finished && Number.isFinite(finishTime) && currentTime >= finishTime,
       didNotFinish: !track.finished && currentTime >= trackEndTime,
     });
@@ -2635,6 +2748,7 @@ function updateMap(force = false) {
         progressDirty = true;
       }
       render.index = 0;
+      render.fraction = 0;
       render.tipLat = state.lat;
       render.tipLon = state.lon;
       render.tipMx = state.mx;
@@ -2652,6 +2766,7 @@ function updateMap(force = false) {
     ) {
       render.started = true;
       render.index = state.index;
+      render.fraction = state.fraction;
       render.tipLat = state.lat;
       render.tipLon = state.lon;
       render.tipMx = state.mx;
@@ -2868,8 +2983,9 @@ async function loadTrack(definition, bundleMap) {
     markerVisible: false,
     markerLat: NaN,
     markerLon: NaN,
-    posResult: { index: 0, lat: 0, lon: 0, mx: 0, my: 0, started: false },
-    renderState: { started: false, index: 0, tipLat: 0, tipLon: 0, tipMx: 0, tipMy: 0 },
+    courseProgress: null,
+    posResult: { index: 0, fraction: 0, lat: 0, lon: 0, mx: 0, my: 0, started: false },
+    renderState: { started: false, index: 0, fraction: 0, tipLat: 0, tipLon: 0, tipMx: 0, tipMy: 0 },
   };
   tracks.push(track);
   track.marker = L.marker([0, 0], {

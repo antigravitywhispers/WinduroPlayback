@@ -505,7 +505,8 @@ test("createRacerCamDock refreshes telemetry on status changes and runs FLIP gli
       { enabled: true, nowMs: 1080, forceTelemetry: false, animateShift: true },
     );
     assert.equal(cardB._telemetry.textContent, "#1 · 14kt");
-    assert.equal(cardA._telemetry.textContent, "#2 · Fin");
+    assert.equal(cardA._telemetry.textContent, "#2 · Finish");
+    assert.doesNotMatch(cardA._telemetry.textContent, /\bFin\b/, "Finished telemetry must not use ambiguous 'Fin'");
     assert.equal(cardB._animations.length, 1);
     assert.equal(cardA._animations.length, 1);
     assert.match(cardB._animations[0].keyframes[0].transform, /translate3d\(115px/);

@@ -1427,7 +1427,7 @@
           if (item.didNotFinish) {
             telText = rankPart ? `${rankPart} · DNF` : "DNF";
           } else if (item.finished) {
-            telText = rankPart ? `${rankPart} · Fin` : "Finish";
+            telText = rankPart ? `${rankPart} · Finish` : "Finish";
           } else if (item.started) {
             const ktText = `${Math.round(camState.speedKt)}kt`;
             telText = rankPart ? `${rankPart} · ${ktText}` : ktText;
