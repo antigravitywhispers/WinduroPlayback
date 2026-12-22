@@ -9,6 +9,8 @@ const {
   SPECIES_LIST,
   REACTION_CONFIG,
   SLOT_SHIFT_CONFIG,
+  RACER_CAM_COUNT_LIMITS,
+  clampRacerCamCount,
   getSpeciesForRacer,
   computeTrackSpeedKnots,
   computeBaseCamState,
@@ -256,6 +258,22 @@ test("selectDockEntries prioritizes pinned racers and fills remaining slots by r
 
   assert.deepEqual(selectDockEntries([], new Set(["Alice"]), 4), []);
   assert.deepEqual(selectDockEntries(ranked, new Set(["Alice"]), 0), []);
+});
+
+// Verify camera-count clamping enforces valid [min, max] bounds and falls back cleanly on invalid input.
+test("clampRacerCamCount clamps out-of-range values and handles invalid strings safely", () => {
+  const cases = [
+    { input: 1, fallback: 4, expected: 1 },
+    { input: "6", fallback: 4, expected: 6 },
+    { input: 0, fallback: 4, expected: RACER_CAM_COUNT_LIMITS.min },
+    { input: -3, fallback: 4, expected: RACER_CAM_COUNT_LIMITS.min },
+    { input: 99, fallback: 4, expected: RACER_CAM_COUNT_LIMITS.max },
+    { input: "abc", fallback: 3, expected: 3 },
+    { input: null, fallback: 4, expected: 4 },
+  ];
+  for (const tc of cases) {
+    assert.equal(clampRacerCamCount(tc.input, tc.fallback), tc.expected);
+  }
 });
 
 // Verify overtakes pair cheer (+N) with speed-sensitive sad/frustrated passed (-N) and finish cheers.

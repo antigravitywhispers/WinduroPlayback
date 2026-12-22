@@ -68,6 +68,7 @@ const ui = {
   play: document.querySelector("#play-toggle"),
   reset: document.querySelector("#reset"),
   racerCamToggle: document.querySelector("#racer-cam-toggle"),
+  racerCamCount: document.querySelector("#racer-cam-count"),
   racerCamDock: document.querySelector("#racer-cam-dock"),
   showFullTrack: document.querySelector("#show-full-track"),
   pinNames: document.querySelector("#pin-names"),
@@ -119,6 +120,7 @@ let syncLinePreviewMarker = null;
 let pendingSyncLinePreviewPoint = null;
 
 const RACER_CAM_STORAGE_KEY = "winduro:racerCam";
+const RACER_CAM_COUNT_STORAGE_KEY = "winduro:racerCamCount";
 const racerCamApi = typeof window !== "undefined" ? window.WinduroRacerCam ?? null : null;
 const racerCamDock =
   racerCamApi && ui.racerCamDock ? racerCamApi.createRacerCamDock(ui.racerCamDock) : null;
@@ -126,6 +128,7 @@ const dockOrderController = racerCamApi ? racerCamApi.createDockOrderController(
 const rankReactionTracker = racerCamApi ? racerCamApi.createRankReactionTracker() : null;
 const pinnedCamRacers = new Set();
 let racerCamEnabled = readRacerCamPreference();
+let racerCamCountPreference = readRacerCamCountPreference();
 let racerCamExpiryTimer = 0;
 
 function readRacerCamPreference() {
@@ -147,13 +150,64 @@ function writeRacerCamPreference(enabled) {
   }
 }
 
-function getMaxRacerCamCards() {
-  const mapWidth = ui.mapArea?.clientWidth || window.innerWidth;
-  if (window.innerWidth <= 760) {
-    return mapWidth < 290 ? 2 : 3;
+function readRacerCamCountPreference() {
+  try {
+    const saved = window.localStorage?.getItem(RACER_CAM_COUNT_STORAGE_KEY);
+    if (saved !== null && saved !== "") {
+      return racerCamApi ? racerCamApi.clampRacerCamCount(saved) : 4;
+    }
+  } catch {
+    // Ignore storage access restrictions.
   }
-  if (mapWidth < 740) return 3;
-  return 4;
+  return null;
+}
+
+function writeRacerCamCountPreference(count) {
+  try {
+    window.localStorage?.setItem(RACER_CAM_COUNT_STORAGE_KEY, String(count));
+  } catch {
+    // Ignore storage access restrictions.
+  }
+}
+
+function getMaxRacerCamCards() {
+  const defaultCount =
+    window.innerWidth <= 760
+      ? racerCamApi?.RACER_CAM_COUNT_LIMITS?.defaultMobile ?? 3
+      : racerCamApi?.RACER_CAM_COUNT_LIMITS?.defaultDesktop ?? 4;
+  if (racerCamCountPreference !== null) {
+    return racerCamApi
+      ? racerCamApi.clampRacerCamCount(racerCamCountPreference, defaultCount)
+      : racerCamCountPreference;
+  }
+  return defaultCount;
+}
+
+function syncRacerCamCountControl() {
+  if (!ui.racerCamCount) return;
+  const activeCount = getMaxRacerCamCards();
+  ui.racerCamCount.value = String(activeCount);
+  ui.racerCamCount.disabled = !racerCamDock || !racerCamEnabled;
+}
+
+function trimPinnedRacersToLimit(maxCards) {
+  while (pinnedCamRacers.size > maxCards) {
+    const oldest = pinnedCamRacers.values().next().value;
+    if (oldest === undefined) break;
+    pinnedCamRacers.delete(oldest);
+  }
+}
+
+function setRacerCamCount(nextCount, persist = true) {
+  const clamped = racerCamApi ? racerCamApi.clampRacerCamCount(nextCount) : 4;
+  racerCamCountPreference = clamped;
+  if (persist) writeRacerCamCountPreference(clamped);
+  trimPinnedRacersToLimit(clamped);
+  syncRacerCamCountControl();
+  syncLeaderboardPinClasses();
+  if (racerCamEnabled && tracks.length > 0) {
+    updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: true });
+  }
 }
 
 function clearRacerCamExpiryTimer() {
@@ -205,10 +259,11 @@ function setRacerCamEnabled(enabled, persist = true) {
   racerCamEnabled = Boolean(enabled) && Boolean(racerCamDock);
   if (ui.racerCamToggle) ui.racerCamToggle.checked = racerCamEnabled;
   if (persist) writeRacerCamPreference(racerCamEnabled);
+  syncRacerCamCountControl();
   if (!racerCamEnabled) {
     resetRacerCamReactions();
     racerCamDock?.clear();
-    ui.mapArea?.classList.remove("has-racer-cam");
+    ui.mapArea?.classList.remove("has-racer-cam", "has-wide-racer-cam");
     syncLeaderboardPinClasses();
     return;
   }
@@ -221,6 +276,7 @@ if (ui.racerCamToggle) {
   ui.racerCamToggle.checked = racerCamEnabled;
   ui.racerCamToggle.disabled = !racerCamDock;
 }
+syncRacerCamCountControl();
 ui.mapArea?.classList.toggle("has-racer-cam", racerCamEnabled && Boolean(racerCamDock));
 
 function lonToMercatorX(lon) {
@@ -2343,7 +2399,7 @@ function updateRacerCams(
   if (!racerCamDock || !racerCamApi || !rankReactionTracker || !dockOrderController) return;
   if (!racerCamEnabled) {
     racerCamDock.clear();
-    ui.mapArea?.classList.remove("has-racer-cam");
+    ui.mapArea?.classList.remove("has-racer-cam", "has-wide-racer-cam");
     return;
   }
 
@@ -2374,11 +2430,13 @@ function updateRacerCams(
   if (sourceItems.length === 0) {
     dockOrderController.reset();
     racerCamDock.clear();
-    ui.mapArea?.classList.remove("has-racer-cam");
+    ui.mapArea?.classList.remove("has-racer-cam", "has-wide-racer-cam");
     return;
   }
 
   const maxCards = getMaxRacerCamCards();
+  trimPinnedRacersToLimit(maxCards);
+  syncRacerCamCountControl();
   const desiredDock = racerCamApi.selectDockEntries(sourceItems, pinnedCamRacers, maxCards);
   const allEntriesByName = new Map(sourceItems.map((item) => [item.name, item]));
   const orderResult = dockOrderController.resolve({
@@ -2436,6 +2494,7 @@ function updateRacerCams(
   });
 
   ui.mapArea?.classList.add("has-racer-cam");
+  ui.mapArea?.classList.toggle("has-wide-racer-cam", renderItems.length > 4);
   racerCamDock.render(renderItems, {
     enabled: true,
     nowMs,
@@ -2929,7 +2988,13 @@ if (ui.racerCamToggle) {
     setRacerCamEnabled(ui.racerCamToggle.checked, true);
   });
 }
+if (ui.racerCamCount) {
+  ui.racerCamCount.addEventListener("change", () => {
+    setRacerCamCount(ui.racerCamCount.value, true);
+  });
+}
 window.addEventListener("resize", () => {
+  syncRacerCamCountControl();
   if (racerCamEnabled && tracks.length > 0) {
     updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: false });
   }

@@ -70,10 +70,25 @@
             <button id="play-toggle" type="button" disabled>Play</button>
             <button id="reset" type="button" class="secondary" disabled>Reset</button>
           </div>
-          <label class="checkbox-row racer-cam-toggle" for="racer-cam-toggle">
-            <input id="racer-cam-toggle" type="checkbox" checked>
-            <span>Racer cam</span>
-          </label>
+          <div class="racer-cam-controls">
+            <label class="checkbox-row racer-cam-toggle" for="racer-cam-toggle">
+              <input id="racer-cam-toggle" type="checkbox" checked>
+              <span>Racer cam</span>
+            </label>
+            <label class="racer-cam-count-control" for="racer-cam-count">
+              <span>Cams</span>
+              <select id="racer-cam-count" aria-label="Number of racer cameras">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+          </div>
           <details id="advanced-settings" class="advanced-settings">
             <summary>Advanced settings</summary>
             <label class="checkbox-row" for="show-full-track">

@@ -34,6 +34,21 @@
     shiftCooldownMs: 3000,
   });
 
+  const RACER_CAM_COUNT_LIMITS = Object.freeze({
+    min: 1,
+    max: 8,
+    defaultDesktop: 4,
+    defaultMobile: 3,
+  });
+
+  function clampRacerCamCount(value, fallback = RACER_CAM_COUNT_LIMITS.defaultDesktop) {
+    const parsed = Number.parseInt(String(value ?? ""), 10);
+    if (!Number.isFinite(parsed)) {
+      return Math.max(RACER_CAM_COUNT_LIMITS.min, Math.min(RACER_CAM_COUNT_LIMITS.max, fallback));
+    }
+    return Math.max(RACER_CAM_COUNT_LIMITS.min, Math.min(RACER_CAM_COUNT_LIMITS.max, parsed));
+  }
+
   const SPECIES_LIST = Object.freeze([
     {
       id: "otter",
@@ -1507,6 +1522,8 @@
     SPEED_THRESHOLDS,
     REACTION_CONFIG,
     SLOT_SHIFT_CONFIG,
+    RACER_CAM_COUNT_LIMITS,
+    clampRacerCamCount,
     getSpeciesForRacer,
     computeTrackSpeedKnots,
     computeBaseCamState,

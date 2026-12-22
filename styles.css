@@ -42,6 +42,7 @@ select {
 
 .map-area {
   position: relative;
+  overflow: hidden;
   background: #26363b;
 }
 
@@ -665,9 +666,36 @@ button:disabled {
   font-size: 9px !important;
 }
 
-/* Racer Cam toggle & leaderboard spotlight pinning */
+/* Racer Cam toggle, count selector, & leaderboard spotlight pinning */
+.racer-cam-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 10px;
+}
+
 .racer-cam-toggle {
-  margin: 2px 0 8px;
+  margin: 0;
+}
+
+.racer-cam-count-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a9b8ba;
+  font-size: 0.72rem;
+}
+
+.racer-cam-count-control select {
+  padding: 3px 7px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.racer-cam-count-control select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .map-area.has-racer-cam .leaderboard {
@@ -676,6 +704,11 @@ button:disabled {
 
 .map-area.has-racer-cam .status {
   max-width: min(400px, calc(100% - 536px));
+}
+
+.map-area.has-racer-cam.has-wide-racer-cam .status {
+  bottom: 156px;
+  max-width: min(520px, calc(100% - 28px));
 }
 
 .map-area.has-racer-cam .leaderboard-row {
@@ -702,8 +735,11 @@ button:disabled {
   z-index: 435;
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
   align-items: flex-end;
   gap: 7px;
+  max-width: calc(100% - 28px);
   pointer-events: none;
   user-select: none;
 }
@@ -714,6 +750,8 @@ button:disabled {
 
 .racer-cam-card {
   width: 120px;
+  flex: 0 1 120px;
+  min-width: 78px;
   padding: 3px 3px 4px;
   border-radius: 10px;
   border: 1px solid rgb(154 184 200 / 38%);
@@ -1503,10 +1541,14 @@ button:disabled {
     right: 8px;
     bottom: 22px;
     gap: 5px;
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap-reverse;
   }
 
   .racer-cam-card {
     width: 90px;
+    flex: 0 1 90px;
+    min-width: 70px;
     padding: 2px 2px 3px;
     border-radius: 8px;
   }
