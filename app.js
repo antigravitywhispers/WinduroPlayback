@@ -50,6 +50,25 @@ const clockFormatter = new Intl.DateTimeFormat(undefined, {
   timeZoneName: "short",
 });
 
+let lastViewportHeight = 0;
+
+function syncAppViewportHeight(invalidateMap = false) {
+  const vv = window.visualViewport;
+  const isPinchZoomed = Boolean(vv && Number.isFinite(vv.width) && vv.width < window.innerWidth * 0.98);
+  const useVisual = Boolean(vv && !isPinchZoomed && Number.isFinite(vv.height) && vv.height > 0);
+  const rawHeight = useVisual ? Math.min(window.innerHeight, vv.height) : window.innerHeight;
+  const height = Math.round(rawHeight);
+  if (!Number.isFinite(height) || height <= 0 || height === lastViewportHeight) return false;
+  lastViewportHeight = height;
+  document.documentElement.style.setProperty("--app-height", `${height}px`);
+  if (invalidateMap && typeof map !== "undefined" && map) {
+    map.invalidateSize({ pan: false });
+  }
+  return true;
+}
+
+syncAppViewportHeight(false);
+
 const map = L.map("map", { preferCanvas: true }).setView([47.57, -122.2], 12);
 L.tileLayer(TILE_URL, {
   attribution: TILE_ATTRIBUTION,
@@ -3134,12 +3153,22 @@ if (ui.racerCamCount) {
     setRacerCamCount(ui.racerCamCount.value, true);
   });
 }
-window.addEventListener("resize", () => {
+function handleViewportResize() {
+  syncAppViewportHeight(true);
   syncRacerCamCountControl();
   if (racerCamEnabled && tracks.length > 0) {
     updateRacerCams(null, performance.now(), { forceImmediateOrder: true, animateShift: false });
   }
+}
+
+window.addEventListener("resize", handleViewportResize);
+window.addEventListener("orientationchange", handleViewportResize);
+window.addEventListener("load", () => {
+  syncAppViewportHeight(true);
 });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", handleViewportResize);
+}
 ui.drawSyncLine.addEventListener("click", toggleSyncLineDrawing);
 ui.disciplineFilters.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-discipline]");

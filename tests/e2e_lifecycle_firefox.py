@@ -505,29 +505,206 @@ def check_edge_case_events_and_racer_view(client, base_url):
         assert_clean_pills(snap, f"racer=Jon_P rel={rel_t}")
 
 
-# Verify multi-aspect-ratio viewports (standard desktop, ultrawide/short desktop, mobile) stay overflow-free.
+# Verify multi-aspect-ratio viewports, dynamic mobile browser-chrome height, and true narrow mobile layouts.
 def check_multi_aspect_viewports(client, base_url):
-    viewports = [
-        ("desktop_standard", 1280, 800, 4),
-        ("desktop_ultrawide_short", 1600, 600, 4),
-        ("mobile_portrait", 390, 844, 3),
+    desktop_viewports = [
+        ("desktop_standard", 1280, 800, "2026-11-15", 4, 15900),
+        ("desktop_ultrawide_short", 1600, 600, "2026-11-15", 4, 15900),
+        ("portrait_desktop_site_4cams", 980, 1600, "2026-11-15", 4, 15900),
+        ("portrait_desktop_site_8cams", 980, 1600, "2026-11-08", 8, 5700),
     ]
-    for label, width, height, cam_count in viewports:
+    for label, width, height, event_id, cam_count, rel_seek in desktop_viewports:
         set_viewport(client, width, height)
-        navigate_and_wait(client, f"{base_url}/?date=2026-11-15")
+        navigate_and_wait(client, f"{base_url}/?date={event_id}")
         set_playing(client, False)
         set_racer_cam(client, enabled=True, count=cam_count)
         sync_zero = get_sync_zero_seek(client)
-        # Seek to 15900s where Finish, active kt, and DNF pills are all visible together.
-        seek_to(client, sync_zero + 15900)
+        seek_to(client, sync_zero + rel_seek)
         time.sleep(0.35)
         snap = read_snapshot(client)
         assert_clean_pills(snap, f"viewport={label} ({width}x{height})")
         assert snap["overflowX"] <= 0, f"{label}: horizontal overflow {snap['overflowX']}px"
         assert snap["dockVisible"] and snap["dockRect"], f"{label}: Racer Cam dock missing"
-        dr = snap["dockRect"]
-        assert dr["left"] >= -2 and dr["right"] <= snap["viewport"]["w"] + 2, f"{label}: dock clips horizontally ({dr})"
-        assert dr["top"] >= 0 and dr["bottom"] <= snap["viewport"]["h"] + 2, f"{label}: dock clips vertically ({dr})"
+        bounds = execute_js(
+            client,
+            """
+            const mapRect = document.querySelector(".map-area").getBoundingClientRect();
+            const attrRect = document.querySelector(".leaflet-control-attribution")?.getBoundingClientRect() || null;
+            const cards = [...document.querySelectorAll("#racer-cam-dock .racer-cam-card")].map((c) => {
+              const r = c.getBoundingClientRect();
+              return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+            });
+            return {
+              appHeightVar: document.documentElement.style.getPropertyValue("--app-height").trim(),
+              map: { left: Math.round(mapRect.left), right: Math.round(mapRect.right), top: Math.round(mapRect.top), bottom: Math.round(mapRect.bottom) },
+              attrTop: attrRect ? Math.round(attrRect.top) : null,
+              cards,
+            };
+            """,
+        )
+        assert bounds["appHeightVar"].endswith("px"), f"{label}: --app-height not initialized ({bounds})"
+        assert len(bounds["cards"]) == cam_count, f"{label}: expected {cam_count} cards, got {len(bounds['cards'])}"
+        for card in bounds["cards"]:
+            assert card["left"] >= bounds["map"]["left"] - 1 and card["right"] <= bounds["map"]["right"] + 1, (
+                f"{label}: card clips map horizontally: card={card} map={bounds['map']}"
+            )
+            assert card["top"] >= bounds["map"]["top"] and card["bottom"] <= bounds["map"]["bottom"] + 1, (
+                f"{label}: card clips map vertically: card={card} map={bounds['map']}"
+            )
+            if bounds["attrTop"] is not None:
+                assert card["bottom"] <= bounds["attrTop"] + 2, (
+                    f"{label}: card overlaps Leaflet attribution: card={card} attrTop={bounds['attrTop']}"
+                )
+
+    # Simulate Android browser top+bottom bars shrinking visible height inside a 980x1600 Desktop-site viewport.
+    set_viewport(client, 980, 1600)
+    navigate_and_wait(client, f"{base_url}/?date=2026-11-15")
+    set_playing(client, False)
+    set_racer_cam(client, enabled=True, count=4)
+    shrunk = execute_js(
+        client,
+        """
+        document.documentElement.style.setProperty("--app-height", "1340px");
+        const appRect = document.querySelector(".app").getBoundingClientRect();
+        const mapRect = document.querySelector(".map-area").getBoundingClientRect();
+        const dockRect = document.querySelector("#racer-cam-dock").getBoundingClientRect();
+        return {
+          appBottom: Math.round(appRect.bottom),
+          mapBottom: Math.round(mapRect.bottom),
+          dockTop: Math.round(dockRect.top),
+          dockBottom: Math.round(dockRect.bottom),
+        };
+        """,
+    )
+    assert shrunk["appBottom"] <= 1341 and shrunk["mapBottom"] <= 1341, f"Dynamic height ignored: {shrunk}"
+    assert shrunk["dockTop"] >= 0 and shrunk["dockBottom"] <= 1341, (
+        f"Racer Cam dock pushed below mobile browser toolbar height (1340px): {shrunk}"
+    )
+
+    # True narrow mobile viewports via same-origin iframe (bypasses desktop Firefox's 500px min window width).
+    set_viewport(client, 640, 960)
+    navigate_and_wait(client, f"{base_url}/?date=2026-11-15")
+    mobile_cases = [
+        ("mobile_360x640_4cams", 360, 640, "2026-11-15", 4, 15900, 1),
+        ("mobile_390x844_4cams", 390, 844, "2026-11-15", 4, 15900, 1),
+        ("mobile_412x780_4cams", 412, 780, "2026-11-15", 4, 15900, 1),
+        ("mobile_390x844_8cams", 390, 844, "2026-11-08", 8, 5700, 2),
+    ]
+    for label, width, height, event_id, cam_count, rel_seek, max_rows in mobile_cases:
+        execute_js(
+            client,
+            """
+            const [w, h, url] = arguments;
+            document.body.innerHTML = "";
+            document.body.style.margin = "0";
+            const fr = document.createElement("iframe");
+            fr.id = "e2e-mobile-frame";
+            fr.style.cssText = `width:${w}px;height:${h}px;border:0;display:block;`;
+            fr.src = url;
+            document.body.appendChild(fr);
+            """,
+            [width, height, f"{base_url}/?date={event_id}"],
+        )
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 25.0:
+            ready = execute_js(
+                client,
+                """
+                const fr = document.getElementById("e2e-mobile-frame");
+                const doc = fr && fr.contentDocument;
+                const btn = doc && doc.querySelector("#play-toggle");
+                const sk = doc && doc.querySelector("#seek");
+                return Boolean(btn && !btn.disabled && sk && parseFloat(sk.max) > 100);
+                """,
+            )
+            if ready:
+                time.sleep(0.35)
+                break
+            time.sleep(0.15)
+        else:
+            raise TimeoutError(f"{label}: timed out waiting for mobile iframe to load")
+
+        execute_js(
+            client,
+            """
+            const [camCount, relSeek] = arguments;
+            const fr = document.getElementById("e2e-mobile-frame");
+            const doc = fr.contentDocument;
+            const play = doc.querySelector("#play-toggle");
+            if ((play.textContent || "").trim().toLowerCase() === "pause") play.click();
+            const sel = doc.querySelector("#racer-cam-count");
+            sel.value = String(camCount);
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+            const sk = doc.querySelector("#seek");
+            const probe = Math.round(parseFloat(sk.max) * 0.5);
+            sk.value = String(probe);
+            sk.dispatchEvent(new Event("input", { bubbles: true }));
+            const txt = (doc.querySelector("#clock")?.textContent || "").trim();
+            const neg = txt.startsWith("-");
+            const parts = txt.replace(/^[+-]/, "").split(":").map(Number);
+            const secs = (parts[0] * 3600 + parts[1] * 60 + parts[2]) * (neg ? -1 : 1);
+            const syncZero = probe - secs;
+            sk.value = String(syncZero + relSeek);
+            sk.dispatchEvent(new Event("input", { bubbles: true }));
+            """,
+            [cam_count, rel_seek],
+        )
+        time.sleep(0.5)
+        snap = execute_js(
+            client,
+            """
+            const fr = document.getElementById("e2e-mobile-frame");
+            const win = fr.contentWindow;
+            const doc = fr.contentDocument;
+            const mapRect = doc.querySelector(".map-area").getBoundingClientRect();
+            const attrRect = doc.querySelector(".leaflet-control-attribution")?.getBoundingClientRect() || null;
+            const cards = [...doc.querySelectorAll("#racer-cam-dock .racer-cam-card")].map((card) => {
+              const r = card.getBoundingClientRect();
+              const frame = card.querySelector(".racer-cam-frame").getBoundingClientRect();
+              const pillEl = card.querySelector(".rc-telemetry");
+              const pr = pillEl.getBoundingClientRect();
+              return {
+                name: (card.querySelector(".racer-cam-name")?.textContent || "").trim(),
+                pill: (pillEl.textContent || "").trim(),
+                left: Math.round(r.left),
+                right: Math.round(r.right),
+                top: Math.round(r.top),
+                bottom: Math.round(r.bottom),
+                fitsFrame: pr.left >= frame.left - 1 && pr.right <= frame.right + 1 && pr.height <= 26,
+                clippedText: pillEl.scrollWidth > pillEl.clientWidth + 1,
+              };
+            });
+            return {
+              vw: win.innerWidth,
+              vh: win.innerHeight,
+              overflowX: doc.documentElement.scrollWidth - win.innerWidth,
+              map: { left: Math.round(mapRect.left), right: Math.round(mapRect.right), top: Math.round(mapRect.top), bottom: Math.round(mapRect.bottom) },
+              attrTop: attrRect ? Math.round(attrRect.top) : null,
+              cards,
+              errors: [],
+            };
+            """,
+        )
+        assert snap["vw"] == width and snap["vh"] == height, f"{label}: viewport mismatch {snap['vw']}x{snap['vh']}"
+        assert snap["overflowX"] <= 0, f"{label}: horizontal overflow {snap['overflowX']}px"
+        assert len(snap["cards"]) == cam_count, f"{label}: expected {cam_count} cards, got {len(snap['cards'])}"
+        assert_clean_pills(snap, label)
+        # Count distinct rows by clustering card tops within 6px.
+        row_tops = []
+        for card in snap["cards"]:
+            assert card["left"] >= snap["map"]["left"] - 1 and card["right"] <= snap["map"]["right"] + 1, (
+                f"{label}: card clips horizontally: {card} vs {snap['map']}"
+            )
+            assert card["top"] >= snap["map"]["top"] and card["bottom"] <= snap["map"]["bottom"] + 1, (
+                f"{label}: card clips vertically: {card} vs {snap['map']}"
+            )
+            if snap["attrTop"] is not None:
+                assert card["bottom"] <= snap["attrTop"] + 1, (
+                    f"{label}: card overlaps Leaflet attribution: card={card} attrTop={snap['attrTop']}"
+                )
+            if not any(abs(card["top"] - rt) <= 6 for rt in row_tops):
+                row_tops.append(card["top"])
+        assert len(row_tops) <= max_rows, f"{label}: expected <= {max_rows} cam row(s), got {len(row_tops)} ({row_tops})"
 
 
 def main():
